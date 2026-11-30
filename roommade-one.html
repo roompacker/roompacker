@@ -737,7 +737,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.2</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.3</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -6336,6 +6336,14 @@ html,body,.app{background:var(--n-bg)!important}
     const cnt=all.length, over=Math.max(0,cnt-BASE);
     let fee=FEE; if(cnt>BASE)fee=FEE+over*OVER; const capped=fee>=MAX; if(capped)fee=MAX;
     const list=room?all.filter(t=>String(t.targetId)===String(room.id)):all;
+    /* v21.3 리뷰용·노쇼도 내역에 표시 (청소 횟수·관리비에서는 빠짐) */
+    const skipAll=(state.transactions||[]).filter(t=>t.type==='income'&&!t.autoFee&&!t.checkinOnly&&t.reviewOnly&&t.status!=='cancelled'
+      &&(t.billingMonth||(t.date||'').slice(0,7))===mKey
+      &&(pentIds.indexOf(String(t.targetId))>=0||t.branch==='펜트하우스'));
+    const skip=room?skipAll.filter(t=>String(t.targetId)===String(room.id)):skipAll;
+    const isNo=t=>t.reviewKind==='noshow';
+    const nNo=skip.filter(isNo).length, nRv=skip.length-nNo;
+    const shown=list.concat(skip).sort((a,b)=>a.date.localeCompare(b.date));
     const md=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8,10));
     const HR='━━━━━━━━━━━━━━';
     let m='🏙️ 펜트하우스 월간 보고서 ('+mKey.replace('-','년 ')+'월)\n';
@@ -6343,14 +6351,17 @@ html,body,.app{background:var(--n-bg)!important}
     m+=HR+'\n';
     m+='🧹 청소 '+cnt+'회 (기본 '+BASE+'회 포함)'+(room?' · 4객실 합산':'')+'\n';
     if(room)m+='   └ 이 객실 '+list.length+'회\n';
+    if(skip.length)m+='   └ 청소 없음 (횟수 제외): '+[nRv?'🎭 리뷰용 '+nRv+'건':'',nNo?'🚫 노쇼 '+nNo+'건':''].filter(Boolean).join(' · ')+'\n';
     m+='💰 '+(cfg.label||'위탁관리비')+': '+money(fee)+'\n';
     m+='  · 기본 '+money(FEE)+' ('+BASE+'회까지)\n';
     if(over)m+='  · 초과 '+over+'건 × '+money(OVER)+' = +'+money(over*OVER)+'\n';
     if(capped&&over)m+='  · 상한 '+money(MAX)+' 적용\n';
     m+=HR+'\n📅 청소 내역\n';
-    if(list.length){
-      list.forEach(t=>{
-        m+=md(t.date)+' '+(roomTitleOf(t.targetName||'')||t.targetName||'')+(t.outNights?' · '+t.outNights+'박':'')+(t.outGuests?'/'+t.outGuests+'명':'')+(t.status==='done'?' ✅':' 🕐')+'\n';
+    if(shown.length){
+      shown.forEach(t=>{
+        const nm=md(t.date)+' '+(roomTitleOf(t.targetName||'')||t.targetName||'');
+        if(t.reviewOnly){ m+=nm+(isNo(t)?' · 🚫 노쇼 (청소 없음)':' · 🎭 리뷰용 (청소 없음)')+'\n'; return; }
+        m+=nm+(t.outNights?' · '+t.outNights+'박':'')+(t.outGuests?'/'+t.outGuests+'명':'')+(t.status==='done'?' ✅':' 🕐')+'\n';
       });
     }else m+='이 달 청소 내역이 없습니다.\n';
     m+=HR+'\nROOMMADE 드림 🌿';
