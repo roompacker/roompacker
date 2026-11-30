@@ -19,6 +19,21 @@
   try{
     /* v21.0 설치 정보는 고정 파일(roommade-one.webmanifest)로 — 그래야 홈 아이콘이 새 로고로 업데이트돼요 */
   }catch(e){console.error('manifest',e);}
+  /* 🔄 v21.4 새 버전 자동 확인
+     GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
+     열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
+  try{
+    var APP_VER='v21.4';
+    var u=location.href.split('#')[0];
+    if(/^https?:/.test(u) && !/[?&]vchk=/.test(u)){
+      fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+        var m=t.match(/var APP_VER='(v[0-9.]+)'/);
+        if(m && m[1]!==APP_VER){
+          location.replace(location.pathname+'?v='+m[1].replace(/[^0-9]/g,'')+'&vchk=1'+location.hash);
+        }
+      }).catch(function(){});
+    }
+  }catch(e){}
   // 옛 버전이 남긴 캐시가 있으면 정리 (홈 아이콘이 옛 화면을 띄우는 것 방지)
   try{
     if('serviceWorker' in navigator){
@@ -737,7 +752,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.3</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.4</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
