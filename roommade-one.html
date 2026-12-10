@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v21.4';
+    var APP_VER='v21.5';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u)){
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -219,6 +219,19 @@ html,body{background:linear-gradient(180deg,#EFF2F9 0%,#EFF2F9 100%)}
 .mgPane[data-mgpane="link"].hide{display:none}
 @keyframes mgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 
+
+/* 🎭 v21.5 리뷰용·노쇼 '청소 없음' 표시 */
+.dot.skip{background:#A57FD0!important}
+.dayskip{font-size:8px;font-weight:900;color:#6B3FA0;line-height:1.2;margin-top:1px;white-space:nowrap}
+.day.selected .dayskip{color:#F3E8FF}
+.rt-cell,.rt-week i{position:relative}
+.rt-cell.skip,.rt-week i.skip{background:#EFE3FB!important;color:#6B3FA0!important;font-size:11px}
+.rt-skipb{position:absolute;top:-4px;right:-4px;font-size:9px;font-style:normal;background:#F3E8FF;border-radius:50%;width:14px;height:14px;line-height:14px;text-align:center;box-shadow:0 0 0 1.5px #fff}
+.skip-card{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:16px;padding:12px 14px;margin-bottom:8px;text-align:left;font-family:inherit}
+.skip-card .skip-ico{font-size:20px}
+.skip-card span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
+.skip-card b{font-size:13px}.skip-card small{font-size:11px;font-weight:700;opacity:.85}
+.skip-card em{font-style:normal;font-size:10.5px;font-weight:900;background:#fff;border-radius:8px;padding:4px 7px}
 </style>
 <style id="roommade-trend-refresh">
 /* ROOMMADE ONE · 2026 mobile product UI refresh
@@ -752,7 +765,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.4</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.5</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1870,7 +1883,7 @@ html,body,.app{background:var(--n-bg)!important}
       if(src.type!=='income'||!(src.inReview||src.inNoShow)||src.status==='cancelled')return;   // 🚫 v20.9 노쇼도 같은 방식
       const n=parseInt(src.inNights,10); if(!n||n<=0)return;
       const out=shiftD(src.inDate||src.date,n);
-      const nx=txs.find(x=>x.type==='income'&&x.id!==src.id&&String(x.targetId)===String(src.targetId)&&x.date===out&&x.status!=='cancelled'&&!x.checkinOnly&&!x.autoFee);
+      const nx=txs.find(x=>x.type==='income'&&x.id!==src.id&&sameRoomTx(x,src)&&x.date===out&&x.status!=='cancelled'&&!x.checkinOnly&&!x.autoFee);
       if(nx){ want[nx.id]=src.id; kind[nx.id]=src.inNoShow?'noshow':'review'; }
     });
     txs.forEach(t=>{
@@ -1896,6 +1909,42 @@ html,body,.app{background:var(--n-bg)!important}
     });
     if(changed){ try{ save(); }catch(e){} }
     return changed;
+  }
+
+
+  /* 🎭 v21.5 같은 객실인지 (객실 번호가 같거나, 객실 이름이 같으면 같은 객실) */
+  function sameRoomTx(a,b){
+    try{
+      if(a.targetId!=null&&a.targetId!==''&&String(a.targetId)===String(b.targetId))return true;
+      const na=roomTitleOf(a.targetName), nb=roomTitleOf(b.targetName);
+      return !!(na&&nb&&na===nb);
+    }catch(e){ return false; }
+  }
+
+  /* 🎭 v21.5 날짜별 '청소 없음' 목록 (리뷰용 손님 퇴실 · 노쇼)
+     · 나가는 날 청소 기록이 있으면 → 그 기록 (0원 처리된 것)
+     · 나가는 날 청소 기록이 아직 없으면 → 입실 기록을 보고 '청소 없음'만 표시 (virtual) */
+  function reviewSkipsByDate(){
+    const map={};
+    try{
+      const txs=branchFilter(state.transactions||[]);
+      const all=state.transactions||[];
+      const shiftD=(ds,n)=>{ const d=new Date(ds+'T00:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+      const add=(ds,o)=>{ (map[ds]=map[ds]||[]).push(o); };
+      txs.forEach(t=>{
+        if(t.type==='income'&&t.reviewOnly&&t.reviewFrom&&t.status!=='cancelled'&&t.date)
+          add(t.date,{room:roomTitleOf(t.targetName)||t.targetName||'',kind:t.reviewKind==='noshow'?'noshow':'review',tx:t.id});
+      });
+      txs.forEach(src=>{
+        if(src.type!=='income'||!(src.inReview||src.inNoShow)||src.status==='cancelled')return;
+        const n=parseInt(src.inNights,10); if(!n||n<=0)return;
+        const out=shiftD(src.inDate||src.date,n);
+        const has=all.some(x=>x.type==='income'&&x.id!==src.id&&sameRoomTx(x,src)&&x.date===out&&x.status!=='cancelled'&&!x.checkinOnly&&!x.autoFee);
+        if(has)return;
+        add(out,{room:roomTitleOf(src.targetName)||src.targetName||'',kind:src.inNoShow?'noshow':'review',tx:src.id,virtual:true});
+      });
+    }catch(e){ console.error('reviewSkips',e); }
+    return map;
   }
 
   /* 🎭 v20.5 예전 방식 정리 (한 번만)
@@ -2203,7 +2252,7 @@ html,body,.app{background:var(--n-bg)!important}
     const el=$('#retroBoard'); if(!el)return;
     try{
       const t0=today(), month=currentYM();
-      const cleans=rtCleans(), byDate=rtCountByDate(cleans);
+      const cleans=rtCleans(), byDate=rtCountByDate(cleans), rtSk=reviewSkipsByDate();
       const canMoney=activeRole==='admin'||activeRole==='director';
 
       // ① 오늘 청소 목록
@@ -2226,7 +2275,8 @@ html,body,.app{background:var(--n-bg)!important}
       let weekTotal=0, weekHtml='';
       for(let i=0;i<7;i++){
         const ds=rtShift(mon,i), n=byDate[ds]||0; weekTotal+=n;
-        weekHtml+=`<div>${RT_WD[(i+1)%7]}<i class="${rtLevel(n)}${ds===t0?' today':''}">${n||''}</i></div>`;
+        const sk=(rtSk[ds]||[]).length;
+        weekHtml+=`<div>${RT_WD[(i+1)%7]}<i class="${rtLevel(n)}${ds===t0?' today':''}${(sk&&!n)?' skip':''}">${n||(sk?'🎭':'')}${(sk&&n)?'<em class="rt-skipb">🎭</em>':''}</i></div>`;
       }
 
       // ⑤ 이번 달 히트맵
@@ -2236,7 +2286,8 @@ html,body,.app{background:var(--n-bg)!important}
       for(let i=0;i<first;i++)heat+='<span class="rt-cell blank"></span>';
       for(let dd=1;dd<=last;dd++){
         const ds=month+'-'+pad(dd), n=byDate[ds]||0;
-        heat+=`<button class="rt-cell ${rtLevel(n)}${ds===t0?' today':''}${n?' show':''}" data-retro-day="${ds}" title="${dd}일 ${n}건">${n?n:''}</button>`;
+        const sk=(rtSk[ds]||[]).length;
+        heat+=`<button class="rt-cell ${rtLevel(n)}${ds===t0?' today':''}${n?' show':''}${(sk&&!n)?' skip':''}" data-retro-day="${ds}" title="${dd}일 ${n}건${sk?' · 청소 없음 '+sk+'건':''}">${n?n:(sk?'🎭':'')}${(sk&&n)?'<em class="rt-skipb">🎭</em>':''}</button>`;
       }
 
       // ⑥ 6개월 추이 (꺾은선)
@@ -3217,8 +3268,8 @@ html,body,.app{background:var(--n-bg)!important}
   function shiftMonth(v,delta){const [y,m]=v.split('-').map(Number),d=new Date(y,m-1+delta,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`}
   function renderSchedule(){
     $('#scheduleMonthTitle').textContent=monthText(scheduleMonth);const [y,m]=scheduleMonth.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(y,m-1,1-first.getDay());let html='';
-    for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const items=branchFilter(state.transactions).filter(t=>t.date===ds&&t.status!=='cancelled');const inc=sum(items,'income'),exp=sum(items,'expense');const incCnt=items.filter(t=>t.type==='income'&&!t.checkinOnly&&!t.autoFee&&!t.reviewOnly).length;/* 🎭 v20.8 리뷰용은 실제 청소 아님 */const ciCnt=items.filter(t=>t.checkinOnly).length;const insCnt=branchFilter(state.transactions).filter(t=>t.inDate===ds&&t.date!==ds&&t.status!=='cancelled').length;const moneyLabel=incCnt?('청소'+incCnt):((ciCnt||insCnt)?'입실':'');html+=`<button class="day ${d.getMonth()!==m-1?'other':''} ${ds===today()?'today':''} ${ds===selectedDate?'selected':''}" data-date="${ds}"><div class="daynum">${d.getDate()}</div><div class="dotwrap">${(incCnt||ciCnt||insCnt)?'<i class="dot"></i>':''}${exp?'<i class="dot exp"></i>':''}</div>${moneyLabel?`<div class="daymoney">${moneyLabel}</div>`:''}</button>`}
-    $('#calendarDays').innerHTML=html;$('#selectedDateTitle').textContent=dateText(selectedDate);const list=branchFilter(state.transactions).filter(t=>t.date===selectedDate&&t.status!=='cancelled').sort((a,b)=>(a.dayOrder??a.createdAt??0)-(b.dayOrder??b.createdAt??0));$('#selectedDateList').innerHTML=list.length?list.map((t,idx)=>{const isPent=t.branch==='펜트하우스';return `<div class="drag-tx" data-tx-card="${t.id}" style="margin-bottom:8px;touch-action:pan-y;${isPent?'background:#D7F5EA;border-radius:16px;padding:3px;':''}">${txHTML(t)}</div>`;}).join(''):empty('📭','이 날짜에는 등록된 내역이 없어요');
+    const _skips=reviewSkipsByDate();for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const items=branchFilter(state.transactions).filter(t=>t.date===ds&&t.status!=='cancelled');const inc=sum(items,'income'),exp=sum(items,'expense');const incCnt=items.filter(t=>t.type==='income'&&!t.checkinOnly&&!t.autoFee&&!t.reviewOnly).length;/* 🎭 v20.8 리뷰용은 실제 청소 아님 */const ciCnt=items.filter(t=>t.checkinOnly).length;const insCnt=branchFilter(state.transactions).filter(t=>t.inDate===ds&&t.date!==ds&&t.status!=='cancelled').length;const _sk=_skips[ds]||[];const _skIco=_sk.some(x=>x.kind==='review')?'🎭':'🚫';const moneyLabel=incCnt?('청소'+incCnt):((ciCnt||insCnt)?'입실':'');const skipLabel=_sk.length?(incCnt?(_skIco+_sk.length+' 없음'):(_skIco+'청소없음')):'';html+=`<button class="day ${d.getMonth()!==m-1?'other':''} ${ds===today()?'today':''} ${ds===selectedDate?'selected':''}" data-date="${ds}"><div class="daynum">${d.getDate()}</div><div class="dotwrap">${(incCnt||ciCnt||insCnt)?'<i class="dot"></i>':''}${exp?'<i class="dot exp"></i>':''}${_sk.length?'<i class="dot skip"></i>':''}</div>${moneyLabel?`<div class="daymoney">${moneyLabel}</div>`:''}${skipLabel?`<div class="dayskip">${skipLabel}</div>`:''}</button>`}
+    $('#calendarDays').innerHTML=html;$('#selectedDateTitle').textContent=dateText(selectedDate);const list=branchFilter(state.transactions).filter(t=>t.date===selectedDate&&t.status!=='cancelled').sort((a,b)=>(a.dayOrder??a.createdAt??0)-(b.dayOrder??b.createdAt??0));const _vSk=(_skips[selectedDate]||[]).filter(x=>x.virtual);const _vHtml=_vSk.map(x=>{const g=x.kind==='noshow'?{ico:'🚫',t:'노쇼 손님이 나가기로 한 날',bg:'#FDE8E4',fg:'#A8341B'}:{ico:'🎭',t:'리뷰용 손님이 나가는 날',bg:'#F3E8FF',fg:'#6B3FA0'};return `<button class="skip-card" data-edit-tx="${x.tx}" style="background:${g.bg};color:${g.fg}"><span class="skip-ico">${g.ico}</span><span><b>${esc(x.room)}</b><small>${g.t} · 청소 없음 (0원)</small></span><em>청소없음</em></button>`;}).join('');$('#selectedDateList').innerHTML=_vHtml+((list.length||!_vHtml)?(list.length?list.map((t,idx)=>{const isPent=t.branch==='펜트하우스';return `<div class="drag-tx" data-tx-card="${t.id}" style="margin-bottom:8px;touch-action:pan-y;${isPent?'background:#D7F5EA;border-radius:16px;padding:3px;':''}">${txHTML(t)}</div>`;}).join(''):empty('📭','이 날짜에는 등록된 내역이 없어요')):'');
   }
 
   // 객실 현황판 — 객실별 예약·청소·준비상태 요약
