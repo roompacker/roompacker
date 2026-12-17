@@ -36,8 +36,8 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="인건비"
+        android:layout_marginTop="4dp"
+        android:text="순이익"
         android:textColor="@color/w_sub"
         android:textSize="11sp" />
 
@@ -45,10 +45,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:maxLines="1"
-        android:text="1,000,000원"
+        android:text="2,200,000원"
         android:textColor="@color/w_navy"
         android:textSize="26sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="수입 3,200,000원 · 지출 1,000,000원"
+        android:textColor="@color/w_sub"
+        android:textSize="11sp" />
 
     <TextView
         android:layout_width="match_parent"

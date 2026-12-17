@@ -26,7 +26,9 @@ import java.util.Map;
  * 홈 화면 '이번 달 정산' 위젯.
  * 앱 화면(html)이 저장할 때 이번 달 청소 건수와 직원별 인건비를 계산해서 넘겨줘요.
  * 계산은 앱의 정산 → 📅 월별 화면과 같은 규칙이라 숫자가 같아요.
- * 작게 두면 총 인건비·청소 건수, 세로로 크게 키우면 직원별 줄이 보여요.
+ * 가운데 큰 숫자는 이번 달 순이익(수입 - 지출)이고, 바로 아래 줄에 수입과 지출이 보여요.
+ * 순이익이 마이너스면 주황색이에요.
+ * 작게 두면 순이익·청소 건수·아직 안 준 돈, 세로로 크게 키우면 직원별 인건비 줄이 보여요.
  * 누르면 앱의 정산 → 📅 월별 화면(이번 달)이 열려요.
  */
 public class SettleWidget extends AppWidgetProvider {
@@ -75,6 +77,8 @@ public class SettleWidget extends AppWidgetProvider {
         v.setViewVisibility(R.id.spacer, View.VISIBLE);
         v.setViewVisibility(R.id.line2, View.VISIBLE);
         v.setTextColor(R.id.line2, ACCENT);
+        v.setViewVisibility(R.id.sub, View.GONE);
+        v.setTextColor(R.id.big, NAVY);
 
         String json = c.getSharedPreferences(TodayWidget.PREFS, Context.MODE_PRIVATE)
                 .getString(TodayWidget.KEY, null);
@@ -96,7 +100,7 @@ public class SettleWidget extends AppWidgetProvider {
         else if (mo == null) why = "앱을 한 번 열면 정산이 채워져요";
         else if (!ym.equals(mo.optString("ym"))) why = "새 달이 시작됐어요. 앱을 한 번 열어 주세요";
         if (why != null) {
-            v.setTextViewText(R.id.label, "인건비");
+            v.setTextViewText(R.id.label, "순이익");
             v.setTextViewText(R.id.big, "–");
             v.setTextViewText(R.id.line1, why);
             v.setTextColor(R.id.line1, SUB);
@@ -126,8 +130,20 @@ public class SettleWidget extends AppWidgetProvider {
         }
 
         long labor = mo.optLong("labor", 0), unpaid = mo.optLong("unpaid", 0);
-        v.setTextViewText(R.id.label, "인건비");
-        v.setTextViewText(R.id.big, won(labor));
+        if (mo.has("net")) {
+            // 순이익 = 수입 - 지출 (월별 화면 맨 위 '순익' 칸과 같은 숫자)
+            long net = mo.optLong("net", 0);
+            v.setTextViewText(R.id.label, "순이익");
+            v.setTextViewText(R.id.big, won(net));
+            v.setTextColor(R.id.big, net < 0 ? ACCENT : NAVY);
+            v.setViewVisibility(R.id.sub, View.VISIBLE);
+            v.setTextViewText(R.id.sub, "수입 " + won(mo.optLong("income", 0))
+                    + " · 지출 " + won(mo.optLong("expense", labor)));
+        } else {
+            // 앱 화면이 아직 옛 버전이면 예전처럼 인건비를 보여요
+            v.setTextViewText(R.id.label, "인건비");
+            v.setTextViewText(R.id.big, won(labor));
+        }
         if (labor == 0) {
             v.setTextViewText(R.id.line2, "이번 달 인건비 기록이 아직 없어요");
             v.setTextColor(R.id.line2, SUB);

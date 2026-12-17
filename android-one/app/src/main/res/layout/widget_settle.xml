@@ -38,8 +38,8 @@
         android:id="@+id/label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="인건비"
+        android:layout_marginTop="4dp"
+        android:text="순이익"
         android:textColor="@color/w_sub"
         android:textSize="11sp" />
 
@@ -52,6 +52,15 @@
         android:textColor="@color/w_navy"
         android:textSize="26sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/sub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/w_sub"
+        android:textSize="11sp" />
 
     <TextView
         android:id="@+id/line1"
