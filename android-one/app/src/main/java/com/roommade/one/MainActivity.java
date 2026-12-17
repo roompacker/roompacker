@@ -49,6 +49,9 @@ public class MainActivity extends Activity {
     private String polyfill;
     private String pendingNav;      // 위젯을 눌러 열 화면 (화면이 다 뜬 뒤에 열어요)
     private boolean pageReady;
+    private long pageStartAt;       // 지금 화면(html)을 읽기 시작한 때
+    /** 앱 화면이 지금 사장님 눈앞에 있는지 (위젯 자동 새로 고침이 이때는 쉬어요) */
+    static volatile boolean inFront;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +71,9 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new NativeBridge(), "RMNative");
 
         pendingNav = navScript(getIntent());
+        inFront = true;
+        BgSyncJob.abort();              // 몰래 새로 고침이 돌고 있었으면 멈춰요
+        BgSyncJob.schedule(this);       // 위젯 자동 새로 고침 예약 (이미 돼 있으면 그대로)
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -91,6 +97,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 pageReady = false;
+                pageStartAt = System.currentTimeMillis();
             }
 
             @Override
@@ -272,6 +279,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        inFront = false;
         if (web != null) web.onPause();
         CookieManager.getInstance().flush();
         super.onPause();
@@ -280,7 +288,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (web != null) web.onResume();
+        inFront = true;
+        BgSyncJob.abort();
+        if (web != null) {
+            web.onResume();
+            // 앱을 내려 둔 사이 위젯 자동 새로 고침이 새 예약을 저장했으면, 화면을 새로 읽어요
+            // (안 그러면 옛 화면이 다음 저장 때 새 예약을 덮어써요)
+            long saved = getSharedPreferences(TodayWidget.PREFS, MODE_PRIVATE)
+                    .getLong(BgSyncJob.KEY_SAVED_AT, 0);
+            if (pageStartAt > 0 && saved > pageStartAt) {
+                pageStartAt = System.currentTimeMillis();
+                web.evaluateJavascript("window.RMReloadFresh?window.RMReloadFresh():location.reload()", null);
+            }
+        }
     }
 
     @Override

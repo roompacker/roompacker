@@ -23,9 +23,9 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v21.8';
+    var APP_VER='v21.9';
     var u=location.href.split('#')[0];
-    if(/^https?:/.test(u) && !/[?&]vchk=/.test(u)){
+    if(/^https?:/.test(u) && !/[?&]vchk=/.test(u) && !window.RMBg){   // 📱 v21.9 앱이 몰래 새로 고칠 때는 확인을 건너뛰어요
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
         var m=t.match(/var APP_VER='(v[0-9.]+)'/);
         if(m && m[1]!==APP_VER){
@@ -765,7 +765,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.8</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.9</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1608,7 +1608,15 @@ html,body,.app{background:var(--n-bg)!important}
   }
   let state=loadState();
   let _feeSyncing=false;   // v19.5: 저장할 때마다 관리비 횟수 자동 갱신
+  /* 📱 v21.9 위젯 자동 새로 고침
+     안드로이드 앱이 화면 없이 몰래 이 페이지를 열어 에어비앤비 예약을 읽어 올 때(window.RMBg가 있을 때)
+     · 그 사이 사장님이 앱을 열었으면 저장하지 않아요 (사장님이 고친 내용을 덮어쓰지 않게)
+     · 앱이 '몰래 새로 고침'이 끝난 뒤 화면을 다시 열 때는 저장 없이 새로 읽어요 (RMReloadFresh) */
+  var _rmNoSave=false;
+  window.RMReloadFresh=function(){ _rmNoSave=true; location.reload(); };
   function save(){
+    if(_rmNoSave)return false;
+    if(window.RMBg){ try{ if(!window.RMBg.canSave())return false; }catch(e){ return false; } }
     if(!_feeSyncing && typeof applyMonthlyFee==='function'){
       _feeSyncing=true;
       try{ applyMonthlyFee(); }catch(e){}
@@ -3713,6 +3721,7 @@ html,body,.app{background:var(--n-bg)!important}
      별도 음원 파일 없이 브라우저가 직접 짧은 '띵' 소리를 만들어 냅니다.
      (소리가 막힌 폰에서도 진동은 울리게 함께 넣었어요) */
   function alertBeep(times){
+    if(window.RMBg)return;   // 📱 v21.9 몰래 새로 고칠 때는 소리·진동 없이
     times=times||2;
     try{
       if(navigator.vibrate)navigator.vibrate([120,80,120]);
@@ -6915,6 +6924,7 @@ html,body,.app{background:var(--n-bg)!important}
   // 앱을 열었을 때 마지막 동기화가 1시간 넘었으면 조용히 자동 동기화
   setTimeout(()=>{
     try{
+      if(window.RMBg)return;   // 📱 v21.9 몰래 새로 고칠 때는 아래 bgRefresh가 맡아요
       if(!getProxy())return;
       if(!state.rooms.some(r=>!r.archived&&(r.ical||'').trim()))return;
       const gap=Date.now()-(state.icalLastSync||0);
@@ -6940,6 +6950,23 @@ html,body,.app{background:var(--n-bg)!important}
   fillMFForm();       // 설정 폼에 현재값 표시
   render();
   try{ pushWidget(); }catch(e){}   // 📱 v21.6 앱을 열 때 위젯도 새로 고침
+  /* 📱 v21.9 위젯 자동 새로 고침
+     앱이 30분쯤마다 화면 없이 이 페이지를 열면, 에어비앤비 예약을 읽어 오고(지금 동기화와 똑같은 규칙)
+     위젯 세 개에 새 자료를 보낸 뒤 끝났다고 알려 줘요. 크롬에서는 window.RMBg가 없어서 아무 일도 없어요. */
+  if(window.RMBg){
+    setTimeout(()=>{
+      let note='건너뜀';
+      Promise.resolve().then(()=>{
+        if(!getProxy()){ note='중계 주소 없음'; return; }
+        if(!state.rooms.some(r=>!r.archived&&(r.ical||'').trim())){ note='iCal 객실 없음'; return; }
+        note='동기화';
+        return syncAllIcal(true);
+      }).catch(e=>{ note='오류'; console.error('bg ical',e); }).then(()=>{
+        try{ pushWidget(); }catch(e){}
+        setTimeout(()=>{ try{ window.RMBg.done(note); }catch(e){} },1200);   // 위젯 보내기(0.3초 뒤)를 기다려요
+      });
+    },1500);
+  }
 })();
   /* 🛡️ 페이지를 닫거나 화면을 벗어날 때 마지막으로 한 번 더 저장 */
   window.addEventListener('pagehide',function(){ try{save();}catch(e){} });

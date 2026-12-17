@@ -53,6 +53,7 @@ public class TodayWidget extends AppWidgetProvider {
         } catch (Exception ignored) {
         }
         scheduleMidnight(c);
+        BgSyncJob.schedule(c);          // 위젯 자동 새로 고침 예약 (이미 돼 있으면 그대로)
     }
 
     @Override
@@ -83,6 +84,7 @@ public class TodayWidget extends AppWidgetProvider {
         } catch (Exception ignored) {
         }
         scheduleMidnight(c);
+        BgSyncJob.schedule(c);
     }
 
     static RemoteViews build(Context c) {
