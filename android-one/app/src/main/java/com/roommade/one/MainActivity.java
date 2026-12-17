@@ -181,10 +181,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 위젯이 보낸 '일정 화면 · 날짜'를 화면(html)에 전해 줄 자바스크립트로 바꿔요 */
+    /** 위젯이 보낸 '일정 화면 · 날짜'(또는 '정산 화면')를 화면(html)에 전해 줄 자바스크립트로 바꿔요 */
     private static String navScript(Intent intent) {
         if (intent == null) return null;
         String view = intent.getStringExtra(EXTRA_VIEW);
+        if ("settlement".equals(view)) return "window.RMOpenView&&window.RMOpenView('settlement','')";
         if (!"schedule".equals(view)) return null;
         String date = intent.getStringExtra(EXTRA_DATE);
         if (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}")) date = "";
