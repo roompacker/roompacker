@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v21.5';
+    var APP_VER='v21.6';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u)){
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -765,7 +765,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.5</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.6</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1636,7 +1636,41 @@ html,body,.app{background:var(--n-bg)!important}
     }catch(e){}
     try{ scheduleAutoCloud(); }catch(e){}
     try{ renderSaveState(); }catch(e){}
+    try{ pushWidget(); }catch(e){}   // 📱 v21.6 안드로이드 앱 위젯
     return true;
+  }
+
+  /* 📱 v21.6 홈 화면 '오늘 청소' 위젯으로 보내기
+     룸메이드 원 안드로이드 앱 안에서만 작동해요. 크롬에서는 아무 일도 하지 않아요.
+     앞으로 7일치 청소 목록을 넘겨서, 자정이 지나도 위젯이 다음 날 목록을 보여줘요.
+     청소 건수 규칙은 일정 달력과 같아요 (리뷰용·노쇼·입실 셋팅·관리비는 빼요). */
+  let _widgetTimer=null;
+  function pushWidget(){
+    if(!window.RMWidget||typeof window.RMWidget.update!=='function')return;
+    clearTimeout(_widgetTimer);
+    _widgetTimer=setTimeout(function(){
+      try{
+        const rooms=state.rooms||[], staff=state.staff||[];
+        const demo=rooms.length>0&&rooms.every(r=>/^r[1-4]$/.test(String(r.id||'')))&&staff.every(p=>/^s[12]$/.test(String(p.id||'')));
+        const skips=reviewSkipsByDate();
+        const base=new Date(), days=[];
+        for(let i=0;i<7;i++){
+          const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i);
+          const ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+          const jobs=(state.transactions||[])
+            .filter(t=>t.type==='income'&&t.date===ds&&t.status!=='cancelled'&&!t.checkinOnly&&!t.autoFee&&!t.reviewOnly)
+            .sort((a,b)=>(a.dayOrder??a.createdAt??0)-(b.dayOrder??b.createdAt??0))
+            .map(t=>{
+              const sameIn=!!(t.inNights&&(t.inDate||t.date)===ds&&!isReviewIn(t));
+              return {room:roomTitleOf(t.targetName)||t.targetName||'객실',branch:t.branch||'',
+                staff:(Array.isArray(t.assignedStaffNames)?t.assignedStaffNames:[]).filter(Boolean).join(', '),
+                sameIn,inTime:sameIn?(t.inTime||''):''};
+            });
+          days.push({date:ds,jobs,skip:(skips[ds]||[]).length});
+        }
+        window.RMWidget.update(JSON.stringify({v:1,at:Date.now(),demo,days}));
+      }catch(e){ console.error('widget',e); }
+    },300);
   }
 
   // 자동 클라우드 백업 스케줄러 (한도 절약 위해 기본 꺼짐)
@@ -6441,7 +6475,34 @@ html,body,.app{background:var(--n-bg)!important}
     copyReport(); toast('공유가 안 되는 기기라 복사했어요. 카톡에 붙여넣어 주세요');
   }
   function copyReport(){navigator.clipboard?.writeText($('#reportBox').textContent).then(()=>toast('보고서 문구를 복사했어요')).catch(()=>toast('복사에 실패했어요'))}
-  function exportData(){const data={app:'roommade-one',version:1,exportedAt:new Date().toISOString(),currentBranch:state.branch,rooms:state.rooms,staff:state.staff,transactions:state.transactions};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`roommade-one-${today()}.json`;a.click();URL.revokeObjectURL(a.href);toast('백업 파일을 만들었어요')}
+  function exportData(){const data={app:'roommade-one',version:1,exportedAt:new Date().toISOString(),currentBranch:state.branch,rooms:state.rooms,staff:state.staff,transactions:state.transactions,extras:collectExtras()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`roommade-one-${today()}.json`;a.click();URL.revokeObjectURL(a.href);toast('백업 파일을 만들었어요')}
+  /* 📦 v21.6 백업에 '설정'도 함께 담기 (비품·관리비 설정·호스트 링크·iCal 중계 주소 등)
+     크롬 → 안드로이드 앱으로 옮길 때 빠지는 것이 없게 해요.
+     객실·직원·기록 본문과 안전백업은 이미 따로 담기니 빼요. */
+  function collectExtras(){
+    const out={};
+    try{
+      const skip=new Set([LEGACY.rooms,LEGACY.staff,LEGACY.tx,LEGACY.branch,'roommade-안전백업']);
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(!k||skip.has(k))continue;
+        if(!/^(roommade|룸메이드)/.test(k))continue;
+        out[k]=localStorage.getItem(k);
+      }
+    }catch(e){}
+    return out;
+  }
+  function restoreExtras(ex){
+    if(!ex||typeof ex!=='object')return 0;
+    let n=0;
+    Object.keys(ex).forEach(k=>{
+      if(!/^(roommade|룸메이드)/.test(k))return;
+      if(k===LEGACY.rooms||k===LEGACY.staff||k===LEGACY.tx||k===LEGACY.branch||k==='roommade-안전백업')return;
+      if(typeof ex[k]!=='string')return;
+      try{ localStorage.setItem(k,ex[k]); n++; }catch(e){}
+    });
+    return n;
+  }
   function importData(file){
     const rd=new FileReader();
     rd.onload=e=>{
@@ -6457,7 +6518,9 @@ html,body,.app{background:var(--n-bg)!important}
         if(!Array.isArray(rooms) || !Array.isArray(transactions)){ toast('백업 형식이 올바르지 않아요'); return; }
         if(rooms.length===0 && staff.length===0 && transactions.length===0){ toast('백업에 데이터가 없어요'); return; }
         const next = normalize({ branch: d.currentBranch||d.branch||'전체', rooms, staff, transactions });
-        if(confirm(`객실 ${next.rooms.length}개, 직원 ${next.staff.length}명, 기록 ${next.transactions.length}건을 가져올까요?\n(현재 데이터는 덮어써져요)`)){
+        const _exN=(d.extras&&typeof d.extras==='object')?Object.keys(d.extras).length:0;
+        if(confirm(`객실 ${next.rooms.length}개, 직원 ${next.staff.length}명, 기록 ${next.transactions.length}건을 가져올까요?`+(_exN?`\n+ 설정 ${_exN}가지 (비품·관리비 설정 등)`:'')+`\n(현재 데이터는 덮어써져요)`)){
+          if(_exN){ restoreExtras(d.extras); try{ next.supplies=JSON.parse(localStorage.getItem('roommade-supplies')||'[]'); if(!Array.isArray(next.supplies))next.supplies=[]; }catch(e){} }
           state=next; save(); setBranch(state.branch); render(); toast('✅ 데이터를 가져왔어요');
         }
       }catch(err){ toast('가져오기 실패: '+err.message); }
@@ -6833,6 +6896,7 @@ html,body,.app{background:var(--n-bg)!important}
   applyMonthlyFee();  // 빠진 달 관리비 자동등록
   fillMFForm();       // 설정 폼에 현재값 표시
   render();
+  try{ pushWidget(); }catch(e){}   // 📱 v21.6 앱을 열 때 위젯도 새로 고침
 })();
   /* 🛡️ 페이지를 닫거나 화면을 벗어날 때 마지막으로 한 번 더 저장 */
   window.addEventListener('pagehide',function(){ try{save();}catch(e){} });

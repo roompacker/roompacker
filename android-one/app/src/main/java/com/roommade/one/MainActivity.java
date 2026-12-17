@@ -1,0 +1,323 @@
+package com.roommade.one;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.Toast;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * 룸메이드 원 앱 화면.
+ * 인터넷에 올라가 있는 roommade-one.html 을 그대로 띄워요.
+ * 그래서 GitHub에 새 버전을 올리면 앱을 다시 설치하지 않아도 바로 바뀌어요.
+ */
+public class MainActivity extends Activity {
+
+    static final String START_URL = "https://roompacker.github.io/roompacker/roommade-one.html";
+    static final String APP_HOST = "roompacker.github.io";
+    private static final int FILE_REQ = 7001;
+
+    private WebView web;
+    private ValueCallback<Uri[]> fileCb;
+    private String polyfill;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.app_bg));
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);          // 앱 자료(localStorage) 저장
+        s.setTextZoom(100);                    // 폰 글자 크기 설정 때문에 화면이 깨지지 않게
+        s.setUserAgentString(s.getUserAgentString() + " RoommadeOneApp/1");
+
+        web.addJavascriptInterface(new WidgetBridge(), "RMWidget");
+        web.addJavascriptInterface(new NativeBridge(), "RMNative");
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                String scheme = u.getScheme();
+                if (("https".equals(scheme) || "http".equals(scheme)) && APP_HOST.equals(u.getHost())) {
+                    return false; // 룸메이드 원 주소는 앱 안에서 열기
+                }
+                openOutside(u.toString());
+                return true;      // 카톡·다른 사이트는 바깥 앱으로
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                view.evaluateJavascript(polyfill(), null);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+                if (req.isForMainFrame()) {
+                    view.loadUrl("file:///android_asset/offline.html");
+                }
+            }
+        });
+
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                String type = "*/*";
+                String[] accept = p.getAcceptTypes();
+                if (accept != null) {
+                    for (String a : accept) {
+                        if (a != null && a.startsWith("image")) type = "image/*";
+                    }
+                }
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType(type);
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                }
+                try {
+                    startActivityForResult(Intent.createChooser(i, "파일 고르기"), FILE_REQ);
+                } catch (ActivityNotFoundException e) {
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setPositiveButton("확인", (d, w) -> result.confirm())
+                        .setOnCancelListener(d -> result.confirm())
+                        .show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setPositiveButton("확인", (d, w) -> result.confirm())
+                        .setNegativeButton("취소", (d, w) -> result.cancel())
+                        .setOnCancelListener(d -> result.cancel())
+                        .show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
+                EditText input = new EditText(MainActivity.this);
+                if (defaultValue != null) input.setText(defaultValue);
+                new AlertDialog.Builder(MainActivity.this)
+                        .setMessage(message)
+                        .setView(input)
+                        .setPositiveButton("확인", (d, w) -> result.confirm(input.getText().toString()))
+                        .setNegativeButton("취소", (d, w) -> result.cancel())
+                        .setOnCancelListener(d -> result.cancel())
+                        .show();
+                return true;
+            }
+        });
+
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
+            web.loadUrl(START_URL);
+        }
+    }
+
+    /** 앱 기능을 채워 주는 작은 자바스크립트 (공유·저장·복사) */
+    private String polyfill() {
+        if (polyfill == null) {
+            try (InputStream in = getAssets().open("polyfill.js")) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                polyfill = out.toString(StandardCharsets.UTF_8.name());
+            } catch (Exception e) {
+                polyfill = "";
+            }
+        }
+        return polyfill;
+    }
+
+    private void openOutside(String url) {
+        try {
+            Intent i;
+            if (url.startsWith("intent:")) {
+                i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                i.addCategory(Intent.CATEGORY_BROWSABLE);
+                i.setComponent(null);
+                i.setSelector(null);
+                try {
+                    startActivity(i);
+                } catch (ActivityNotFoundException e) {
+                    String fb = i.getStringExtra("browser_fallback_url");
+                    if (fb != null && fb.startsWith("http")) {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fb)));
+                    }
+                }
+                return;
+            }
+            i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "이 링크를 열 수 있는 앱이 없어요", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_REQ) {
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null && clip.getItemCount() > 0) {
+                    result = new Uri[clip.getItemCount()];
+                    for (int k = 0; k < clip.getItemCount(); k++) result[k] = clip.getItemAt(k).getUri();
+                } else if (data.getData() != null) {
+                    result = new Uri[]{data.getData()};
+                }
+            }
+            if (fileCb != null) fileCb.onReceiveValue(result);
+            fileCb = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web != null && web.canGoBack()) {
+            web.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) web.onPause();
+        CookieManager.getInstance().flush();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (web != null) web.saveState(outState);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    /** 화면(roommade-one.html)이 오늘 청소 목록을 보내 주면 위젯에 저장해요 */
+    class WidgetBridge {
+        @JavascriptInterface
+        public void update(String json) {
+            if (json == null || json.length() > 300_000) return;
+            getSharedPreferences(TodayWidget.PREFS, MODE_PRIVATE)
+                    .edit().putString(TodayWidget.KEY, json).apply();
+            TodayWidget.refreshAll(getApplicationContext());
+        }
+    }
+
+    /** 크롬에는 있지만 앱 화면에는 없는 기능(공유·파일 저장·복사)을 대신 해 줘요 */
+    class NativeBridge {
+        @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("text/plain");
+                i.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
+                try {
+                    startActivity(Intent.createChooser(i, "공유하기"));
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "공유할 앱이 없어요", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("roommade", text == null ? "" : text));
+            });
+        }
+
+        @JavascriptInterface
+        public boolean saveFile(String name, String mime, String base64) {
+            String safe = (name == null || name.isEmpty() ? "roommade-file" : name).replaceAll("[\\\\/:*?\"<>|]", "_");
+            String type = (mime == null || mime.isEmpty()) ? "application/octet-stream" : mime;
+            try {
+                byte[] bytes = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, type);
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) throw new IllegalStateException("no uri");
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os == null) throw new IllegalStateException("no stream");
+                    os.write(bytes);
+                }
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "다운로드 폴더에 저장했어요\n" + safe, Toast.LENGTH_LONG).show());
+                return true;
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        "파일 저장에 실패했어요", Toast.LENGTH_LONG).show());
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean isApp() {
+            return true;
+        }
+    }
+}

@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+// GitHub Actions가 만들 때마다 번호가 1씩 올라가요 (같은 폰에 덮어 설치하려면 필요)
+def runNumber = Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+
+android {
+    namespace 'com.roommade.one'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.roommade.one'
+        minSdk 29
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    // 항상 같은 열쇠로 서명해야 새 버전을 지우지 않고 덮어 설치할 수 있어요
+    // (지우고 다시 설치하면 앱 안 자료가 사라져요)
+    signingConfigs {
+        debug {
+            storeFile file('roommade-one.keystore')
+            storePassword 'roommade1'
+            keyAlias 'roommade'
+            keyPassword 'roommade1'
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">룸메이드 원</string>
+    <string name="widget_name">오늘 청소</string>
+    <string name="widget_desc">오늘 청소할 객실과 내일 건수를 보여줘요</string>
+</resources>

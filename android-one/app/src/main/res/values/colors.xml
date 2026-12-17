@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="app_bg">#F0F3F9</color>
+    <color name="w_bg">#EDEEE7</color>
+    <color name="w_navy">#1D4468</color>
+    <color name="w_sub">#6B7787</color>
+    <color name="w_line">#D9DBD0</color>
+    <color name="w_accent">#E58E33</color>
+</resources>
