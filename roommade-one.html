@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v21.6';
+    var APP_VER='v21.7';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u)){
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -765,7 +765,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.6</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v21.7</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1642,7 +1642,8 @@ html,body,.app{background:var(--n-bg)!important}
 
   /* 📱 v21.6 홈 화면 '오늘 청소' 위젯으로 보내기
      룸메이드 원 안드로이드 앱 안에서만 작동해요. 크롬에서는 아무 일도 하지 않아요.
-     앞으로 7일치 청소 목록을 넘겨서, 자정이 지나도 위젯이 다음 날 목록을 보여줘요.
+     📱 v21.7 '이번 주 청소' 위젯도 함께 써요 → 이번 주 월요일부터 다음 주 일요일까지 14일치를 넘겨요.
+     (지난 요일도 달력에 보이고, 자정·새 주가 와도 앱을 열지 않고 위젯이 넘어가요)
      청소 건수 규칙은 일정 달력과 같아요 (리뷰용·노쇼·입실 셋팅·관리비는 빼요). */
   let _widgetTimer=null;
   function pushWidget(){
@@ -1654,8 +1655,9 @@ html,body,.app{background:var(--n-bg)!important}
         const demo=rooms.length>0&&rooms.every(r=>/^r[1-4]$/.test(String(r.id||'')))&&staff.every(p=>/^s[12]$/.test(String(p.id||'')));
         const skips=reviewSkipsByDate();
         const base=new Date(), days=[];
-        for(let i=0;i<7;i++){
-          const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i);
+        const back=(base.getDay()+6)%7;   // 이번 주 월요일까지 며칠 전인지
+        for(let i=0;i<14;i++){
+          const d=new Date(base.getFullYear(),base.getMonth(),base.getDate()-back+i);
           const ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
           const jobs=(state.transactions||[])
             .filter(t=>t.type==='income'&&t.date===ds&&t.status!=='cancelled'&&!t.checkinOnly&&!t.autoFee&&!t.reviewOnly)
@@ -1664,14 +1666,23 @@ html,body,.app{background:var(--n-bg)!important}
               const sameIn=!!(t.inNights&&(t.inDate||t.date)===ds&&!isReviewIn(t));
               return {room:roomTitleOf(t.targetName)||t.targetName||'객실',branch:t.branch||'',
                 staff:(Array.isArray(t.assignedStaffNames)?t.assignedStaffNames:[]).filter(Boolean).join(', '),
-                sameIn,inTime:sameIn?(t.inTime||''):''};
+                sameIn,inTime:sameIn?(t.inTime||''):'',done:t.status==='done'};
             });
           days.push({date:ds,jobs,skip:(skips[ds]||[]).length});
         }
-        window.RMWidget.update(JSON.stringify({v:1,at:Date.now(),demo,days}));
+        window.RMWidget.update(JSON.stringify({v:2,at:Date.now(),demo,days}));
       }catch(e){ console.error('widget',e); }
     },300);
   }
+  /* 📱 v21.7 위젯을 누르면 앱이 이 함수를 불러 '일정' 화면(누른 날짜)을 열어요.
+     크롬에서는 아무도 부르지 않아서 화면이 그대로예요. */
+  window.RMOpenView=function(view,date){
+    try{
+      if(view!=='schedule')return;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(String(date||''))){ selectedDate=date; scheduleMonth=date.slice(0,7); }
+      setView('schedule');
+    }catch(e){ console.error('openView',e); }
+  };
 
   // 자동 클라우드 백업 스케줄러 (한도 절약 위해 기본 꺼짐)
   // 로컬 '안전백업'은 계속 작동하므로 데이터는 안전. 클라우드는 호스트 공유 버튼 누를 때만 호출.

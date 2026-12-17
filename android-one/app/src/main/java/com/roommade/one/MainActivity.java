@@ -41,10 +41,14 @@ public class MainActivity extends Activity {
     static final String START_URL = "https://roompacker.github.io/roompacker/roommade-one.html";
     static final String APP_HOST = "roompacker.github.io";
     private static final int FILE_REQ = 7001;
+    static final String EXTRA_VIEW = "rm_view";
+    static final String EXTRA_DATE = "rm_date";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private String polyfill;
+    private String pendingNav;      // 위젯을 눌러 열 화면 (화면이 다 뜬 뒤에 열어요)
+    private boolean pageReady;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,6 +67,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new WidgetBridge(), "RMWidget");
         web.addJavascriptInterface(new NativeBridge(), "RMNative");
 
+        pendingNav = navScript(getIntent());
+
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
@@ -78,6 +84,13 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 view.evaluateJavascript(polyfill(), null);
+                pageReady = true;
+                runPendingNav();
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                pageReady = false;
             }
 
             @Override
@@ -154,6 +167,36 @@ public class MainActivity extends Activity {
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(START_URL);
         }
+    }
+
+    /** 앱이 이미 켜져 있을 때 위젯을 누르면 여기로 와요 */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String js = navScript(intent);
+        if (js != null) {
+            pendingNav = js;
+            if (pageReady) runPendingNav();
+        }
+    }
+
+    /** 위젯이 보낸 '일정 화면 · 날짜'를 화면(html)에 전해 줄 자바스크립트로 바꿔요 */
+    private static String navScript(Intent intent) {
+        if (intent == null) return null;
+        String view = intent.getStringExtra(EXTRA_VIEW);
+        if (!"schedule".equals(view)) return null;
+        String date = intent.getStringExtra(EXTRA_DATE);
+        if (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}")) date = "";
+        return "window.RMOpenView&&window.RMOpenView('schedule','" + date + "')";
+    }
+
+    private void runPendingNav() {
+        if (pendingNav == null || web == null) return;
+        String js = pendingNav;
+        pendingNav = null;
+        // 화면이 처음 그려질 시간을 조금 줘요
+        web.postDelayed(() -> { if (web != null) web.evaluateJavascript(js, null); }, 400);
     }
 
     /** 앱 기능을 채워 주는 작은 자바스크립트 (공유·저장·복사) */

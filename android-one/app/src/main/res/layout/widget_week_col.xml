@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 요일 한 칸: 위에 건수, 가운데 청소 막대(아래부터 쌓임), 아래에 요일·날짜 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/col"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:layout_weight="1"
+    android:layout_marginLeft="1.5dp"
+    android:layout_marginRight="1.5dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingLeft="2dp"
+    android:paddingTop="3dp"
+    android:paddingRight="2dp"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:id="@+id/n"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/w_navy"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/stack"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="2dp"
+        android:gravity="bottom|center_horizontal"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/dow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="@color/w_sub"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/day"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/w_sub"
+        android:textSize="10sp" />
+</LinearLayout>

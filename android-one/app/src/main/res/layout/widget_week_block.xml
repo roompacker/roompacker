@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 작은 위젯: 청소 한 건 = 네모 한 칸 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chip"
+    android:layout_width="match_parent"
+    android:layout_height="7dp"
+    android:layout_marginTop="2dp"
+    android:background="@drawable/wk_chip" />

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 큰 위젯: 청소 한 건 = 객실 이름이 적힌 막대 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chip"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:background="@drawable/wk_chip"
+    android:gravity="center"
+    android:maxLines="1"
+    android:ellipsize="end"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp"
+    android:textColor="#FFFFFF"
+    android:textSize="10sp"
+    android:textStyle="bold" />

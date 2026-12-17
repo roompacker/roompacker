@@ -44,6 +44,10 @@ public class TodayWidget extends AppWidgetProvider {
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         RemoteViews v = build(c);
         for (int id : ids) m.updateAppWidget(id, v);
+        try {
+            WeekWidget.refresh(c, m);   // 30분마다 깰 때 '이번 주 청소'도 같이
+        } catch (Exception ignored) {
+        }
         scheduleMidnight(c);
     }
 
@@ -58,12 +62,17 @@ public class TodayWidget extends AppWidgetProvider {
         if (ACTION_REFRESH.equals(intent.getAction())) refreshAll(c);
     }
 
+    /** '오늘 청소'와 '이번 주 청소' 위젯을 함께 새로 그려요 */
     static void refreshAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, TodayWidget.class));
         if (ids != null && ids.length > 0) {
             RemoteViews v = build(c);
             for (int id : ids) m.updateAppWidget(id, v);
+        }
+        try {
+            WeekWidget.refresh(c, m);
+        } catch (Exception ignored) {
         }
         scheduleMidnight(c);
     }
