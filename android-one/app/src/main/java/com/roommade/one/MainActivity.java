@@ -183,8 +183,9 @@ public class MainActivity extends Activity {
         setIntent(intent);
         String js = navScript(intent);
         if (js != null) {
+            // 바로 열지 않고 onResume 에서 열어요.
+            // (그 사이 자동 새로 고침이 저장했으면 화면을 새로 읽은 뒤에 열어야 날짜가 사라지지 않아요)
             pendingNav = js;
-            if (pageReady) runPendingNav();
         }
     }
 
@@ -204,7 +205,15 @@ public class MainActivity extends Activity {
         String js = pendingNav;
         pendingNav = null;
         // 화면이 처음 그려질 시간을 조금 줘요
-        web.postDelayed(() -> { if (web != null) web.evaluateJavascript(js, null); }, 400);
+        web.postDelayed(() -> {
+            if (web == null) return;
+            if (!pageReady) {
+                // 그 사이 화면을 새로 읽기 시작했으면, 다 뜬 뒤(onPageFinished)에 다시 열어요
+                if (pendingNav == null) pendingNav = js;
+                return;
+            }
+            web.evaluateJavascript(js, null);
+        }, 400);
     }
 
     /** 앱 기능을 채워 주는 작은 자바스크립트 (공유·저장·복사) */
@@ -298,7 +307,10 @@ public class MainActivity extends Activity {
                     .getLong(BgSyncJob.KEY_SAVED_AT, 0);
             if (pageStartAt > 0 && saved > pageStartAt) {
                 pageStartAt = System.currentTimeMillis();
+                pageReady = false;   // 위젯이 열라는 날짜는 새 화면이 다 뜬 뒤에 열어요
                 web.evaluateJavascript("window.RMReloadFresh?window.RMReloadFresh():location.reload()", null);
+            } else if (pageReady) {
+                runPendingNav();     // 위젯을 눌러 들어왔으면 그 날짜 화면을 열어요
             }
         }
     }

@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v22.0';
+    var APP_VER='v22.1';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u) && !window.RMBg){   // 📱 v21.9 앱이 몰래 새로 고칠 때는 확인을 건너뛰어요
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -765,7 +765,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.0</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.1</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1654,6 +1654,63 @@ html,body,.app{background:var(--n-bg)!important}
      📱 v21.7 '이번 주 청소' 위젯도 함께 써요 → 이번 주 월요일부터 다음 주 일요일까지 14일치를 넘겨요.
      (지난 요일도 달력에 보이고, 자정·새 주가 와도 앱을 열지 않고 위젯이 넘어가요)
      청소 건수 규칙은 일정 달력과 같아요 (리뷰용·노쇼·입실 셋팅·관리비는 빼요). */
+  /* 📱 v22.1 위젯 '새 기록' 표시
+     앱을 닫아 둔 사이 자동 새로 고침이 찾은 새 예약·날짜 이동·수정·취소를 기억해 뒀다가
+     위젯에 주황 점과 "새 기록 N건"으로 보여줘요.
+     앱에서 그 날짜의 일정 화면을 보면 그 날짜 표시가 꺼져요. 지난 날짜 표시는 저절로 없어져요.
+     (백업 파일에는 넣지 않아요 — 이름이 roommade로 시작하지 않아서요) */
+  const WIDGET_NEWS_KEY='rmApp-widgetNews';
+  function readWidgetNews(){
+    try{
+      const a=JSON.parse(localStorage.getItem(WIDGET_NEWS_KEY)||'[]');
+      if(!Array.isArray(a))return [];
+      const td=today();
+      return a.filter(x=>x&&Array.isArray(x.dates)&&x.dates.some(d=>String(d)>=td));
+    }catch(e){ return []; }
+  }
+  function writeWidgetNews(list){
+    try{
+      if(list.length)localStorage.setItem(WIDGET_NEWS_KEY,JSON.stringify(list.slice(-60)));
+      else localStorage.removeItem(WIDGET_NEWS_KEY);
+    }catch(e){}
+  }
+  function addWidgetNews(marks){
+    const td=today();
+    const add=(marks||[]).filter(m=>m&&m.date&&(m.dates||[]).some(d=>String(d)>=td));
+    if(!add.length)return;
+    let list=readWidgetNews();
+    add.forEach(m=>{
+      const key=m.kind+'|'+m.room+'|'+m.dates.join(',');
+      list=list.filter(x=>x.key!==key);
+      list.push({key,kind:m.kind,room:m.room,date:m.date,dates:m.dates.slice(),text:m.text,at:Date.now()});
+    });
+    writeWidgetNews(list);
+    try{ pushWidget(); }catch(e){}
+  }
+  let _newsShown={date:'',items:[]};   // 지금 일정 화면에 보여 주는 '새 기록' (같은 날짜를 보는 동안 계속 보여요)
+  function takeWidgetNews(date){
+    if(_newsShown.date===date)return _newsShown.items;
+    let items=[];
+    const list=readWidgetNews();
+    if(list.length){
+      items=list.filter(x=>x.dates.indexOf(date)>=0);
+      if(items.length){
+        writeWidgetNews(list.filter(x=>x.dates.indexOf(date)<0));
+        try{ pushWidget(); }catch(e){}
+      }
+    }
+    _newsShown={date,items};
+    return items;
+  }
+  function widgetNewsHTML(date){
+    if(!window.RMWidget||window.RMBg||activeView!=='schedule'||document.hidden)return '';
+    const items=takeWidgetNews(date);
+    if(!items.length)return '';
+    return `<div style="margin-bottom:8px;background:#FFF1E5;border:1px solid #F3C99B;border-radius:12px;padding:10px 12px;">`+
+      `<b style="font-size:12px;color:#B8641B;">● 앱을 닫아 둔 사이 바뀐 예약</b>`+
+      `<div style="margin-top:5px;font-size:11px;line-height:1.8;color:#8A5A2B;white-space:pre-line;">${esc(items.map(x=>x.text).join('\n'))}</div>`+
+      `<div style="margin-top:4px;font-size:10px;color:#A98563;">확인하셨으면 아래 일정에서 고치거나 기록하시면 돼요. 위젯 표시는 꺼졌어요.</div></div>`;
+  }
   let _widgetTimer=null;
   function pushWidget(){
     if(!window.RMWidget||typeof window.RMWidget.update!=='function')return;
@@ -1663,6 +1720,7 @@ html,body,.app{background:var(--n-bg)!important}
         const rooms=state.rooms||[], staff=state.staff||[];
         const demo=rooms.length>0&&rooms.every(r=>/^r[1-4]$/.test(String(r.id||'')))&&staff.every(p=>/^s[12]$/.test(String(p.id||'')));
         const skips=reviewSkipsByDate();
+        const news=readWidgetNews();
         const base=new Date(), days=[];
         const back=(base.getDay()+6)%7;   // 이번 주 월요일까지 며칠 전인지
         for(let i=0;i<14;i++){
@@ -1673,13 +1731,16 @@ html,body,.app{background:var(--n-bg)!important}
             .sort((a,b)=>(a.dayOrder??a.createdAt??0)-(b.dayOrder??b.createdAt??0))
             .map(t=>{
               const sameIn=!!(t.inNights&&(t.inDate||t.date)===ds&&!isReviewIn(t));
-              return {room:roomTitleOf(t.targetName)||t.targetName||'객실',branch:t.branch||'',
+              const rn=roomTitleOf(t.targetName)||t.targetName||'객실';
+              return {room:rn,branch:t.branch||'',
                 staff:(Array.isArray(t.assignedStaffNames)?t.assignedStaffNames:[]).filter(Boolean).join(', '),
-                sameIn,inTime:sameIn?(t.inTime||''):'',done:t.status==='done'};
+                sameIn,inTime:sameIn?(t.inTime||''):'',done:t.status==='done',
+                nw:news.some(x=>x.room===rn&&x.dates.indexOf(ds)>=0)};
             });
-          days.push({date:ds,jobs,skip:(skips[ds]||[]).length});
+          days.push({date:ds,jobs,skip:(skips[ds]||[]).length,nw:news.filter(x=>x.dates.indexOf(ds)>=0).length});
         }
-        window.RMWidget.update(JSON.stringify({v:3,at:Date.now(),demo,days,month:widgetMonth()}));
+        const newsOut=news.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>({date:x.date,dates:x.dates,kind:x.kind,room:x.room,text:x.text}));
+        window.RMWidget.update(JSON.stringify({v:4,at:Date.now(),demo,days,month:widgetMonth(),news:newsOut}));
       }catch(e){ console.error('widget',e); }
     },300);
   }
@@ -3359,7 +3420,7 @@ html,body,.app{background:var(--n-bg)!important}
   function renderSchedule(){
     $('#scheduleMonthTitle').textContent=monthText(scheduleMonth);const [y,m]=scheduleMonth.split('-').map(Number),first=new Date(y,m-1,1),start=new Date(y,m-1,1-first.getDay());let html='';
     const _skips=reviewSkipsByDate();for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;const items=branchFilter(state.transactions).filter(t=>t.date===ds&&t.status!=='cancelled');const inc=sum(items,'income'),exp=sum(items,'expense');const incCnt=items.filter(t=>t.type==='income'&&!t.checkinOnly&&!t.autoFee&&!t.reviewOnly).length;/* 🎭 v20.8 리뷰용은 실제 청소 아님 */const ciCnt=items.filter(t=>t.checkinOnly).length;const insCnt=branchFilter(state.transactions).filter(t=>t.inDate===ds&&t.date!==ds&&t.status!=='cancelled').length;const _sk=_skips[ds]||[];const _skIco=_sk.some(x=>x.kind==='review')?'🎭':'🚫';const moneyLabel=incCnt?('청소'+incCnt):((ciCnt||insCnt)?'입실':'');const skipLabel=_sk.length?(incCnt?(_skIco+_sk.length+' 없음'):(_skIco+'청소없음')):'';html+=`<button class="day ${d.getMonth()!==m-1?'other':''} ${ds===today()?'today':''} ${ds===selectedDate?'selected':''}" data-date="${ds}"><div class="daynum">${d.getDate()}</div><div class="dotwrap">${(incCnt||ciCnt||insCnt)?'<i class="dot"></i>':''}${exp?'<i class="dot exp"></i>':''}${_sk.length?'<i class="dot skip"></i>':''}</div>${moneyLabel?`<div class="daymoney">${moneyLabel}</div>`:''}${skipLabel?`<div class="dayskip">${skipLabel}</div>`:''}</button>`}
-    $('#calendarDays').innerHTML=html;$('#selectedDateTitle').textContent=dateText(selectedDate);const list=branchFilter(state.transactions).filter(t=>t.date===selectedDate&&t.status!=='cancelled').sort((a,b)=>(a.dayOrder??a.createdAt??0)-(b.dayOrder??b.createdAt??0));const _vSk=(_skips[selectedDate]||[]).filter(x=>x.virtual);const _vHtml=_vSk.map(x=>{const g=x.kind==='noshow'?{ico:'🚫',t:'노쇼 손님이 나가기로 한 날',bg:'#FDE8E4',fg:'#A8341B'}:{ico:'🎭',t:'리뷰용 손님이 나가는 날',bg:'#F3E8FF',fg:'#6B3FA0'};return `<button class="skip-card" data-edit-tx="${x.tx}" style="background:${g.bg};color:${g.fg}"><span class="skip-ico">${g.ico}</span><span><b>${esc(x.room)}</b><small>${g.t} · 청소 없음 (0원)</small></span><em>청소없음</em></button>`;}).join('');$('#selectedDateList').innerHTML=_vHtml+((list.length||!_vHtml)?(list.length?list.map((t,idx)=>{const isPent=t.branch==='펜트하우스';return `<div class="drag-tx" data-tx-card="${t.id}" style="margin-bottom:8px;touch-action:pan-y;${isPent?'background:#D7F5EA;border-radius:16px;padding:3px;':''}">${txHTML(t)}</div>`;}).join(''):empty('📭','이 날짜에는 등록된 내역이 없어요')):'');
+    $('#calendarDays').innerHTML=html;$('#selectedDateTitle').textContent=dateText(selectedDate);const list=branchFilter(state.transactions).filter(t=>t.date===selectedDate&&t.status!=='cancelled').sort((a,b)=>(a.dayOrder??a.createdAt??0)-(b.dayOrder??b.createdAt??0));const _vSk=(_skips[selectedDate]||[]).filter(x=>x.virtual);const _vHtml=_vSk.map(x=>{const g=x.kind==='noshow'?{ico:'🚫',t:'노쇼 손님이 나가기로 한 날',bg:'#FDE8E4',fg:'#A8341B'}:{ico:'🎭',t:'리뷰용 손님이 나가는 날',bg:'#F3E8FF',fg:'#6B3FA0'};return `<button class="skip-card" data-edit-tx="${x.tx}" style="background:${g.bg};color:${g.fg}"><span class="skip-ico">${g.ico}</span><span><b>${esc(x.room)}</b><small>${g.t} · 청소 없음 (0원)</small></span><em>청소없음</em></button>`;}).join('');$('#selectedDateList').innerHTML=widgetNewsHTML(selectedDate)+_vHtml+((list.length||!_vHtml)?(list.length?list.map((t,idx)=>{const isPent=t.branch==='펜트하우스';return `<div class="drag-tx" data-tx-card="${t.id}" style="margin-bottom:8px;touch-action:pan-y;${isPent?'background:#D7F5EA;border-radius:16px;padding:3px;':''}">${txHTML(t)}</div>`;}).join(''):empty('📭','이 날짜에는 등록된 내역이 없어요')):'');
   }
 
   // 객실 현황판 — 객실별 예약·청소·준비상태 요약
@@ -3461,6 +3522,7 @@ html,body,.app{background:var(--n-bg)!important}
   function applyIcalBookings(room, bookings){
     let added=0, updated=0, removed=0;
     const changes=[];   // 무엇이 바뀌었는지 사람이 읽을 수 있게 기록
+    const marks=[];     // 📱 v22.1 위젯 '새 기록' 표시용 (날짜·객실·종류)
     const td=today();   // 오늘 — 지난 일정에는 알림을 붙이지 않기 위해
     const shortName=roomTitleOf(room.name)||room.name;
     const fmtD=s=>String(s||'').slice(5).replace('-','/');
@@ -3485,6 +3547,7 @@ html,body,.app{background:var(--n-bg)!important}
         updated++;
         changes.push('📅 '+shortName+'  청소일 '+fmtD(oldDate)+' → '+fmtD(bk.co)+' 로 이동 ('+bk.nights+'박)');
         if(bk.co>=td){ byUid.icalChanged=Date.now(); byUid.icalKind='move'; }
+        marks.push({kind:'move',room:shortName,date:bk.co,dates:[oldDate,bk.co],text:'📅 '+shortName+' 청소일 '+fmtD(oldDate)+' → '+fmtD(bk.co)+' 로 이동'});
       }
     });
 
@@ -3514,6 +3577,7 @@ html,body,.app{background:var(--n-bg)!important}
           if(bk.co>=td){
             changes.push('📝 '+shortName+'  '+fmtD(bk.co)+' 청소 · 숙박 '+seenN+'박 → '+newN+'박 변경');
             clean.icalChanged=Date.now(); clean.icalKind='edit';
+            marks.push({kind:'edit',room:shortName,date:bk.co,dates:[bk.co],text:'📝 '+shortName+' 숙박 '+seenN+'박 → '+newN+'박 변경'});
           }
           var r1=autoSet(clean,{outNights:newN},'ical');
           clean.icalSeenNights=newN;
@@ -3549,9 +3613,11 @@ html,body,.app{background:var(--n-bg)!important}
           if(prevJob&&!prevJob.inNights){
             justAdded.icalKind='fillgap';
             changes.push('⚠️ '+shortName+'  공실이던 '+fmtD(bk.ci)+'에 예약 — 셋팅 확인 필요');
+            marks.push({kind:'new',room:shortName,date:bk.co,dates:[bk.co],text:'🆕 '+shortName+' 새 예약 '+fmtD(bk.ci)+' 입실 → '+fmtD(bk.co)+' 청소 (공실이던 날이라 셋팅 확인)'});
             prevJob.icalChanged=Date.now(); prevJob.icalKind='fillgap';
           }else{
             justAdded.icalKind='new';
+            marks.push({kind:'new',room:shortName,date:bk.co,dates:[bk.co],text:'🆕 '+shortName+' 새 예약 '+fmtD(bk.ci)+' 입실 → '+fmtD(bk.co)+' 청소'});
           }
         }
       }
@@ -3588,6 +3654,7 @@ html,body,.app{background:var(--n-bg)!important}
           if((prevClean.date||'')>=td){
             changes.push('📝 '+shortName+'  '+fmtD(prevClean.date)+' 청소 · 다음 입실 '+fmtD(had||seenIn.split('|')[0])+' → '+fmtD(bk.ci));
             prevClean.icalChanged=Date.now(); prevClean.icalKind='edit';
+            marks.push({kind:'edit',room:shortName,date:prevClean.date,dates:[prevClean.date],text:'📝 '+shortName+' 다음 입실 '+fmtD(had||seenIn.split('|')[0])+' → '+fmtD(bk.ci)});
           }
           updated++;
         }
@@ -3619,6 +3686,7 @@ html,body,.app{background:var(--n-bg)!important}
       if((t.date||'')<td)return true;             // 지난 일정도 보존
       removed++;
       changes.push('❌ '+shortName+'  '+fmtD(t.date)+' 청소 취소됨 (에어비앤비에서 삭제)');
+      if(!t.checkinOnly)marks.push({kind:'cancel',room:shortName,date:t.date,dates:[t.date],text:'❌ '+shortName+' '+fmtD(t.date)+' 청소 취소됨 (에어비앤비에서 삭제)'});
       if((t.date||'')>=td){
         // 취소 사실을 알리기 위해 기록만 남깁니다
         state.icalCancelLog=state.icalCancelLog||[];
@@ -3627,7 +3695,7 @@ html,body,.app{background:var(--n-bg)!important}
       return false;
     });
 
-    return {added,updated,removed,changes};
+    return {added,updated,removed,changes,marks};
   }
 
   // 객실 한 개 동기화
@@ -3691,7 +3759,14 @@ html,body,.app{background:var(--n-bg)!important}
       okList.forEach(r=>{ if(Array.isArray(r.changes))allChanges.push.apply(allChanges,r.changes); });
       state.icalChanges=allChanges;
       state.icalChangesAt=allChanges.length?Date.now():state.icalChangesAt;
-      save(); render();
+      const _saved=save(); render();
+      /* 📱 v22.1 앱을 닫아 둔 사이(몰래 새로 고침) 바뀐 예약만 위젯에 '새 기록'으로 남겨요.
+         앱을 열고 있을 때 바뀐 건 알림음·안내로 바로 보시니까 표시하지 않아요. */
+      if(window.RMBg&&_saved){
+        const allMarks=[];
+        okList.forEach(r=>{ if(Array.isArray(r.marks))allMarks.push.apply(allMarks,r.marks); });
+        addWidgetNews(allMarks);
+      }
 
       if(allChanges.length){
         /* 처리 결과를 종류별로 세어 한 줄로 알려줍니다.

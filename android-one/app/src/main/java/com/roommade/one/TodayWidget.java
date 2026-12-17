@@ -22,6 +22,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 홈 화면 '오늘 청소' 위젯.
@@ -122,6 +124,16 @@ public class TodayWidget extends AppWidgetProvider {
             }
         }
 
+        // 📱 '새 기록' 표시 (앱을 닫아 둔 사이 바뀐 예약)
+        News news = News.read(json, today);
+        if (news.count > 0 && !demo) {
+            v.setTextViewText(R.id.news, "● 새 기록 " + news.count + "건");
+            v.setViewVisibility(R.id.news, View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.news, WeekWidget.openSchedule(c, news.first, 300));
+        } else {
+            v.setViewVisibility(R.id.news, View.GONE);
+        }
+
         if (json == null || demo) {
             v.setTextViewText(R.id.count, "–");
             showRow(v, 0, plain(demo ? "앱에서 백업을 가져오면 일정이 보여요" : "룸메이드 원 앱을 한 번 열어 주세요"));
@@ -187,6 +199,7 @@ public class TodayWidget extends AppWidgetProvider {
             String t = j.optString("inTime", "");
             append(b, "  당일입실" + (t.isEmpty() ? "" : " " + t), ACCENT, true);
         }
+        if (j.optBoolean("nw", false)) append(b, "  ● 새 기록", ACCENT, true);
         return b;
     }
 
@@ -214,6 +227,45 @@ public class TodayWidget extends AppWidgetProvider {
             f.append(String.format("%02d:%02d 기준", t.getHour(), t.getMinute()));
         }
         return f.toString();
+    }
+
+    /**
+     * 📱 '새 기록' — 앱을 닫아 둔 사이 자동 새로 고침이 찾은 새 예약·날짜 이동·수정·취소.
+     * 앱 화면(html)이 news 목록으로 넘겨줘요. 지난 날짜만 남은 건 위젯이 스스로 빼요.
+     * 앱에서 그 날짜의 일정 화면을 보면 html이 목록에서 지우고 다시 넘겨줘요.
+     */
+    static class News {
+        int count;                       // 몇 건
+        String first;                    // 가장 가까운 날짜 (누르면 열 날짜)
+        final Set<String> dates = new HashSet<>();   // 점을 찍을 날짜들
+
+        static News read(String json, LocalDate today) {
+            News n = new News();
+            if (json == null) return n;
+            String td = today.toString();
+            try {
+                JSONArray arr = new JSONObject(json).optJSONArray("news");
+                if (arr == null) return n;
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject x = arr.optJSONObject(i);
+                    if (x == null) continue;
+                    JSONArray ds = x.optJSONArray("dates");
+                    boolean live = false;
+                    if (ds != null) {
+                        for (int k = 0; k < ds.length(); k++) {
+                            String d = ds.optString(k, "");
+                            if (!d.matches("\\d{4}-\\d{2}-\\d{2}") || d.compareTo(td) < 0) continue;
+                            live = true;
+                            n.dates.add(d);
+                            if (n.first == null || d.compareTo(n.first) < 0) n.first = d;
+                        }
+                    }
+                    if (live) n.count++;
+                }
+            } catch (Exception ignored) {
+            }
+            return n;
+        }
     }
 
     /** 자정이 지나면 위젯이 다음 날 목록으로 바뀌도록 알람을 걸어 둬요 */

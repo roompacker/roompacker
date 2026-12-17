@@ -8,6 +8,10 @@ import android.content.Intent;
 import android.app.PendingIntent;
 import android.net.Uri;
 import android.os.Build;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -97,6 +101,16 @@ public class WeekWidget extends AppWidgetProvider {
             }
         }
 
+        // 📱 '새 기록' 표시: 위쪽에 "● 새 기록 N건" (날짜 범위 자리), 바뀐 날짜 칸 숫자 옆에 주황 점
+        TodayWidget.News news = TodayWidget.News.read(json, today);
+        boolean showNews = news.count > 0 && !demo;
+        v.setViewVisibility(R.id.range, showNews ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.news, showNews ? View.VISIBLE : View.GONE);
+        if (showNews) {
+            v.setTextViewText(R.id.news, "● 새 기록 " + news.count + "건");
+            v.setOnClickPendingIntent(R.id.news, openSchedule(c, news.first, 300));
+        }
+
         if (json == null || demo) {
             v.setTextViewText(R.id.total, "");
             v.setViewVisibility(R.id.cols, View.GONE);
@@ -158,6 +172,16 @@ public class WeekWidget extends AppWidgetProvider {
                     col.addView(R.id.stack, more);
                 }
             }
+            if (showNews && news.dates.contains(ds)) {
+                // 숫자 옆에 작은 주황 점 → 이 날 기록이 바뀌었어요
+                SpannableStringBuilder sb = new SpannableStringBuilder();
+                sb.append(day == null ? "–" : countText(day));
+                int st = sb.length();
+                sb.append("●");
+                sb.setSpan(new ForegroundColorSpan(c.getColor(R.color.w_accent)), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sb.setSpan(new RelativeSizeSpan(0.6f), st, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                col.setTextViewText(R.id.n, sb);
+            }
             col.setOnClickPendingIntent(R.id.col, openSchedule(c, ds, 100 + i));
             v.addView(R.id.cols, col);
         }
@@ -178,6 +202,12 @@ public class WeekWidget extends AppWidgetProvider {
         }
         v.setTextViewText(R.id.footer, f.toString());
         return v;
+    }
+
+    private static String countText(JSONObject day) {
+        JSONArray jobs = day.optJSONArray("jobs");
+        int n = jobs == null ? 0 : jobs.length();
+        return n == 0 ? "·" : String.valueOf(n);
     }
 
     /** "파크나인 702호" → "702", 숫자가 없으면 앞 네 글자 */
