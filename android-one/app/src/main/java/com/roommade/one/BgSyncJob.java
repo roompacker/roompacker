@@ -22,7 +22,7 @@ import android.webkit.WebViewClient;
 
 /**
  * 위젯 자동 새로 고침.
- * 안드로이드가 30분쯤마다 이 일을 깨워 주면, 화면 없이 룸메이드 원 페이지를 몰래 열어요.
+ * 안드로이드가 30분쯤마다 (청소하는 낮 시간 8시~18시에는 15분쯤마다) 이 일을 깨워 주면, 화면 없이 룸메이드 원 페이지를 몰래 열어요.
  * 페이지가 '지금 동기화'와 똑같이 에어비앤비 예약을 읽어 와서 저장하고, 위젯 세 개에 새 자료를 보내요.
  * (예약을 읽고 정리하는 규칙은 전부 화면(html)에 있는 것을 그대로 써요 — 따로 만들지 않아요)
  *
@@ -30,14 +30,18 @@ import android.webkit.WebViewClient;
  *  · 사장님이 앱을 열어 둔 동안에는 아예 돌지 않아요.
  *  · 도는 중에 앱을 열면 바로 멈추고, 저장도 하지 않아요 (사장님이 고친 내용을 덮어쓰지 않게).
  *  · 홈 화면에 룸메이드 원 위젯이 하나도 없으면 돌지 않아요.
+ *  · 📱 오늘 청소 객실에 당일입실이 새로 잡혔으면 소리 나는 알림을 울려요 (SameInAlert).
  */
 public class BgSyncJob extends JobService {
 
     static final int JOB_ID = 4201;
     static final String KEY_SAVED_AT = "bg_saved_at";   // 몰래 새로 고침이 마지막으로 저장한 때
     static final String KEY_LAST_RUN = "bg_last_run";   // 마지막으로 돈 때 · 결과
-    private static final long PERIOD = 30 * 60 * 1000L;
+    private static final long PERIOD = 30 * 60 * 1000L;        // 평소: 30분쯤마다
     private static final long FLEX = 10 * 60 * 1000L;
+    private static final long PERIOD_BUSY = 15 * 60 * 1000L;   // 청소 시간(8시~18시): 15분쯤마다 (안드로이드가 허락하는 가장 짧은 간격)
+    private static final long FLEX_BUSY = 5 * 60 * 1000L;
+    static final int BUSY_FROM = 8, BUSY_TO = 18;
     private static final long TIME_LIMIT = 4 * 60 * 1000L;
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -48,13 +52,26 @@ public class BgSyncJob extends JobService {
     private boolean finished;
     private final Runnable timeLimit = () -> finish("시간 초과");
 
-    /** 30분쯤마다 깨워 달라고 안드로이드에 한 번 맡겨 둬요 (이미 맡겨 뒀으면 그대로) */
+    static boolean busyNow() {
+        int h = java.time.LocalTime.now().getHour();
+        return h >= BUSY_FROM && h < BUSY_TO;
+    }
+
+    /**
+     * 깨워 달라고 안드로이드에 맡겨 둬요. 청소 시간이면 15분, 아니면 30분 간격.
+     * 이미 같은 간격으로 맡겨 뒀으면 그대로 둬요.
+     * 도는 중에는 바꾸지 않아요 (바꾸면 안드로이드가 지금 도는 일을 멈춰 버려요) — 끝날 때 다시 불러요.
+     */
     static void schedule(Context c) {
         try {
             JobScheduler js = c.getSystemService(JobScheduler.class);
-            if (js == null || js.getPendingJob(JOB_ID) != null) return;
+            if (js == null) return;
+            boolean busy = busyNow();
+            long period = busy ? PERIOD_BUSY : PERIOD;
+            JobInfo now = js.getPendingJob(JOB_ID);
+            if (now != null && (now.getIntervalMillis() == period || running != null)) return;
             JobInfo job = new JobInfo.Builder(JOB_ID, new ComponentName(c, BgSyncJob.class))
-                    .setPeriodic(PERIOD, FLEX)
+                    .setPeriodic(period, busy ? FLEX_BUSY : FLEX)
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)   // 인터넷이 될 때만
                     .setPersisted(true)                                 // 폰을 껐다 켜도 계속
                     .build();
@@ -154,6 +171,7 @@ public class BgSyncJob extends JobService {
                 jobFinished(params, false);
             } catch (Exception ignored) {
             }
+            schedule(getApplicationContext());   // 청소 시간이 시작·끝났으면 간격을 바꿔요
         });
     }
 
@@ -197,8 +215,10 @@ public class BgSyncJob extends JobService {
         public void update(String json) {
             if (finished || MainActivity.inFront || json == null || json.length() > 300_000) return;
             Context c = getApplicationContext();
-            c.getSharedPreferences(TodayWidget.PREFS, MODE_PRIVATE)
-                    .edit().putString(TodayWidget.KEY, json).apply();
+            android.content.SharedPreferences p = c.getSharedPreferences(TodayWidget.PREFS, MODE_PRIVATE);
+            String before = p.getString(TodayWidget.KEY, null);
+            SameInAlert.check(c, before, json);   // 🔔 오늘 객실에 당일입실이 새로 잡혔으면 알림
+            p.edit().putString(TodayWidget.KEY, json).apply();
             TodayWidget.refreshAll(c);
         }
     }

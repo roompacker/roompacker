@@ -6,6 +6,7 @@
     <color name="w_sub">#6B7787</color>
     <color name="w_line">#D9DBD0</color>
     <color name="w_accent">#E58E33</color>
+    <color name="w_red">#D6453D</color>
     <color name="w_done">#8DA3BA</color>
     <color name="w_past">#C9CDC2</color>
 </resources>

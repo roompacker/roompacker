@@ -22,7 +22,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -41,6 +43,7 @@ public class TodayWidget extends AppWidgetProvider {
     private static final int NAVY = 0xFF1D4468;
     private static final int SUB = 0xFF6B7787;
     private static final int ACCENT = 0xFFE58E33;
+    private static final int RED = 0xFFD6453D;
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -100,6 +103,7 @@ public class TodayWidget extends AppWidgetProvider {
 
         for (int id : ROWS) v.setViewVisibility(id, View.GONE);
         v.setViewVisibility(R.id.more, View.GONE);
+        v.setViewVisibility(R.id.sameCount, View.GONE);
 
         String json = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null);
         JSONObject day = null, next = null;
@@ -143,16 +147,22 @@ public class TodayWidget extends AppWidgetProvider {
             showRow(v, 0, plain("앱을 한 번 열면 일정이 새로 고쳐져요"));
             v.setTextViewText(R.id.footer, footer(next, 0, at));
         } else {
-            JSONArray jobs = day.optJSONArray("jobs");
-            int n = jobs == null ? 0 : jobs.length();
+            List<JSONObject> jobs = urgentFirst(day.optJSONArray("jobs"));
+            int n = jobs.size();
             int skip = day.optInt("skip", 0);
             v.setTextViewText(R.id.count, n + "건");
+            int same = 0;
+            for (JSONObject j : jobs) if (j.optBoolean("sameIn", false)) same++;
+            if (same > 0) {
+                v.setTextViewText(R.id.sameCount, "당일입실 " + same);
+                v.setViewVisibility(R.id.sameCount, View.VISIBLE);
+            }
+            Set<String> fresh = SameInAlert.alerted(c, todayStr);
             if (n == 0) {
                 showRow(v, 0, plain("오늘은 청소가 없어요"));
             } else {
                 for (int i = 0; i < n && i < ROWS.length; i++) {
-                    JSONObject j = jobs.optJSONObject(i);
-                    if (j != null) showRow(v, i, jobLine(j));
+                    showRow(v, i, jobLine(jobs.get(i), fresh));
                 }
                 if (n > ROWS.length) {
                     v.setTextViewText(R.id.more, "외 " + (n - ROWS.length) + "건 더 있어요");
@@ -181,8 +191,36 @@ public class TodayWidget extends AppWidgetProvider {
         return b;
     }
 
-    /** "● 파크나인 702호  영종 · 김실장  당일입실 15:00" */
-    private static CharSequence jobLine(JSONObject j) {
+    /**
+     * 📱 v22.2 급한 순서: 아직 안 끝난 당일입실 객실을 맨 위로 (입실 시간 이른 순),
+     * 나머지는 앱 일정의 순서 그대로예요.
+     */
+    static List<JSONObject> urgentFirst(JSONArray arr) {
+        List<JSONObject> top = new ArrayList<>(), rest = new ArrayList<>();
+        if (arr == null) return top;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject j = arr.optJSONObject(i);
+            if (j == null) continue;
+            if (j.optBoolean("sameIn", false) && !j.optBoolean("done", false)) top.add(j);
+            else rest.add(j);
+        }
+        top.sort((a, b) -> inTime(a).compareTo(inTime(b)));   // 같은 시간이면 원래 순서 그대로
+        top.addAll(rest);
+        return top;
+    }
+
+    private static String inTime(JSONObject j) {
+        String t = j.optString("inTime", "");
+        return t.isEmpty() ? "16:00" : t;
+    }
+
+    /**
+     * 한 객실 줄 (두 줄까지 보여요)
+     *  1줄: "• 702호  영종 · 김실장  🔔 새로 잡힘"
+     *  2줄: "   당일입실 15:00 · 2박 · 4명 · 🛒 수건2"  (빨강)
+     *       "   다음 입실 12/20 (3일 여유) · 2박"        (내일이면 남색, 여유 있으면 회색)
+     */
+    private static CharSequence jobLine(JSONObject j, Set<String> fresh) {
         SpannableStringBuilder b = new SpannableStringBuilder();
         append(b, "• ", ACCENT, false);
         append(b, j.optString("room", "객실"), NAVY, true);
@@ -195,11 +233,26 @@ public class TodayWidget extends AppWidgetProvider {
             extra.append(staff);
         }
         if (extra.length() > 0) append(b, "  " + extra, SUB, false);
-        if (j.optBoolean("sameIn", false)) {
-            String t = j.optString("inTime", "");
-            append(b, "  당일입실" + (t.isEmpty() ? "" : " " + t), ACCENT, true);
+        boolean sameIn = j.optBoolean("sameIn", false);
+        boolean isFresh = sameIn && fresh.contains(SameInAlert.key(j));
+        if (isFresh) append(b, "  🔔 새로 잡힘", RED, true);
+        else if (j.optBoolean("nw", false)) append(b, "  ● 새 기록", ACCENT, true);
+
+        String set = j.optString("set", "");
+        if (set.isEmpty()) {
+            // 예전 화면(v22.1 이하)이 보낸 자료 — 한 줄로만
+            if (sameIn) {
+                String t = j.optString("inTime", "");
+                append(b, "  당일입실" + (t.isEmpty() ? "" : " " + t), RED, true);
+            }
+            return b;
         }
-        if (j.optBoolean("nw", false)) append(b, "  ● 새 기록", ACCENT, true);
+        String k = j.optString("nx", "");
+        int gap = j.optInt("gap", -1);
+        int color = "same".equals(k) ? RED : ("next".equals(k) && gap == 1 ? NAVY : SUB);
+        boolean bold = "same".equals(k) || ("next".equals(k) && gap == 1);
+        b.append("\n");
+        append(b, "   " + set, color, bold);
         return b;
     }
 

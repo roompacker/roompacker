@@ -5,6 +5,8 @@
     <!-- 위젯 자동 새로 고침: 인터넷 상태 확인 + 폰을 다시 켜도 계속 -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 갑자기 잡힌 당일입실을 소리 나는 알림으로 알려 줘요 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:label="@string/app_name"
@@ -62,7 +64,7 @@
                 android:resource="@xml/widget_settle_info" />
         </receiver>
 
-        <!-- 위젯 자동 새로 고침 (30분쯤마다 화면 없이 예약을 읽어 와요) -->
+        <!-- 위젯 자동 새로 고침 (30분쯤마다, 청소 시간 8시~18시에는 15분쯤마다 화면 없이 예약을 읽어 와요) -->
         <service
             android:name=".BgSyncJob"
             android:exported="false"

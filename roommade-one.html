@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v22.1';
+    var APP_VER='v22.2';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u) && !window.RMBg){   // 📱 v21.9 앱이 몰래 새로 고칠 때는 확인을 건너뛰어요
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -765,7 +765,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.1</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.2</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1732,17 +1732,49 @@ html,body,.app{background:var(--n-bg)!important}
             .map(t=>{
               const sameIn=!!(t.inNights&&(t.inDate||t.date)===ds&&!isReviewIn(t));
               const rn=roomTitleOf(t.targetName)||t.targetName||'객실';
+              const nx=widgetNextIn(t,ds);   // 📱 v22.2 셋팅 정보 (당일입실 / 다음 입실 며칠 여유)
               return {room:rn,branch:t.branch||'',
                 staff:(Array.isArray(t.assignedStaffNames)?t.assignedStaffNames:[]).filter(Boolean).join(', '),
                 sameIn,inTime:sameIn?(t.inTime||''):'',done:t.status==='done',
+                nx:nx.k,gap:nx.gap,set:nx.txt,
                 nw:news.some(x=>x.room===rn&&x.dates.indexOf(ds)>=0)};
             });
           days.push({date:ds,jobs,skip:(skips[ds]||[]).length,nw:news.filter(x=>x.dates.indexOf(ds)>=0).length});
         }
         const newsOut=news.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(x=>({date:x.date,dates:x.dates,kind:x.kind,room:x.room,text:x.text}));
-        window.RMWidget.update(JSON.stringify({v:4,at:Date.now(),demo,days,month:widgetMonth(),news:newsOut}));
+        window.RMWidget.update(JSON.stringify({v:5,at:Date.now(),demo,days,month:widgetMonth(),news:newsOut}));
       }catch(e){ console.error('widget',e); }
     },300);
+  }
+  /* 📱 v22.2 '오늘 청소' 위젯의 셋팅 정보 한 줄
+     청소하는 날(ds) 기준으로 다음 손님이 언제 들어오는지 알려 줘요. 수건·토퍼 셋팅과 청소 순서를 정할 때 봐요.
+     · 당일입실 → '당일입실 15:00 · 2박 · 4명 · 🛒 준비물'   (k:'same')
+     · 다음 입실 → '다음 입실 12/20 (3일 여유) · 2박'          (k:'next', gap = 며칠 뒤)
+     · 다음 입실 없음 → '다음 입실 없음 (공실)'                 (k:'none')
+     · 리뷰용·노쇼 입실 → 셋팅 필요 없음                         (k:'review' / 'noshow')
+     준비물은 일정에 적어 둔 준비물, 없으면 인원 초과분 자동 셋팅(객실 설정)을 써요. 화면에는 아무것도 바뀌지 않아요. */
+  function widgetNextIn(t,ds){
+    if(!t.inNights)return {k:'none',gap:-1,txt:'다음 입실 없음 (공실)'};
+    const d=String(t.inDate||t.date||'');
+    const md=/^\d{4}-\d{2}-\d{2}$/.test(d)?(Number(d.slice(5,7))+'/'+Number(d.slice(8,10))):'';
+    const gap=md?Math.round((new Date(d+'T00:00:00')-new Date(ds+'T00:00:00'))/864e5):0;
+    if(isReviewIn(t)){
+      const nm=t.inNoShow?'노쇼':'리뷰용';
+      return {k:t.inNoShow?'noshow':'review',gap,txt:'다음 입실 '+(gap===0?'오늘':md)+' '+nm+' · 셋팅 필요 없음'};
+    }
+    const room=(state.rooms||[]).find(r=>r.id===t.targetId)||{};
+    const guests=Number(t.inGuests||0),base=Number(room.baseGuests||room.defaultGuests||0),over=base&&guests>base?guests-base:0;
+    let extra='';
+    try{ extra=t.inSupplies||(over?calcExtraSetup(room.extraSetup||'',over):''); }catch(e){}
+    let head;
+    if(gap===0){ const tm=t.inTime||'16:00'; head='당일입실 '+tm+(tm<'16:00'?' 얼리':''); }
+    else if(gap===1)head='다음 입실 내일 '+md;
+    else if(gap>1)head='다음 입실 '+md+' ('+gap+'일 여유)';
+    else head='다음 입실 '+md;
+    const bits=[head,t.inNights+'박'];
+    if(guests)bits.push(guests+'명'+(over?' ('+over+'명 초과)':''));
+    if(extra)bits.push('🛒 '+String(extra).replace(/\s+/g,' ').trim());
+    return {k:gap===0?'same':'next',gap,txt:bits.join(' · ')};
   }
   /* 📱 v21.8 '이번 달 정산' 위젯 자료
      정산 → 📅 월별 화면과 같은 규칙이에요: 이번 달(정산 월 기준) 기록 중 취소·입실 셋팅 전용은 빼요.

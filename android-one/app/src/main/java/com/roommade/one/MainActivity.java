@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
 
         pendingNav = navScript(getIntent());
         inFront = true;
+        askNotifications();             // 🔔 당일입실 알림을 울리려면 알림 허용이 필요해요 (처음에만 물어요)
         BgSyncJob.abort();              // 몰래 새로 고침이 돌고 있었으면 멈춰요
         BgSyncJob.schedule(this);       // 위젯 자동 새로 고침 예약 (이미 돼 있으면 그대로)
 
@@ -173,6 +174,25 @@ public class MainActivity extends Activity {
 
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(START_URL);
+        }
+    }
+
+    /**
+     * 🔔 알림 허용 묻기 (안드로이드 13부터 필요).
+     * 이미 허용했으면 묻지 않아요. 거절해도 두 번까지만 물어요 (그 뒤로는 휴대폰 설정에서 켤 수 있어요).
+     */
+    private void askNotifications() {
+        try {
+            SameInAlert.ensureChannels(this);
+            if (android.os.Build.VERSION.SDK_INT < 33) return;
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            android.content.SharedPreferences p = getSharedPreferences(TodayWidget.PREFS, MODE_PRIVATE);
+            int asked = p.getInt("noti_asked", 0);
+            if (asked >= 2) return;
+            p.edit().putInt("noti_asked", asked + 1).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7002);
+        } catch (Exception ignored) {
         }
     }
 

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">룸메이드 원</string>
     <string name="widget_name">오늘 청소</string>
-    <string name="widget_desc">오늘 청소할 객실과 내일 건수를 보여줘요</string>
+    <string name="widget_desc">오늘 청소할 객실과 당일입실·다음 입실(셋팅 정보), 내일 건수를 보여줘요</string>
     <string name="widget_week_name">이번 주 청소</string>
     <string name="widget_week_desc">이번 주 월~일 요일별 청소 건수를 쌓아서 보여줘요</string>
     <string name="widget_settle_name">이번 달 정산</string>
