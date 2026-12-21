@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F1E8D8">
+<title>룸메이드 릴스 · 숙소 홍보 영상</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+/* ===== 기본 ===== */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F1E8D8;--card:#FFFBF4;--ink:#2B2620;--sub:#7A6F62;--line:#E3D6C2;--accent:#C8643B;--accent2:#2F5D50}
+html,body{background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,"Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding:16px 14px 120px;max-width:560px;margin:0 auto}
+h1{font-size:22px;font-weight:800;letter-spacing:-.5px}
+.lead{color:var(--sub);font-size:14px;margin:4px 0 18px;line-height:1.5}
+h2{font-size:16px;font-weight:800;margin:22px 0 10px;display:flex;gap:8px;align-items:center}
+h2 .num{background:var(--ink);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+button{font-family:inherit;cursor:pointer;border:none}
+.btn{background:var(--ink);color:#fff;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:700;width:100%}
+.btn.accent{background:var(--accent)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.4}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+label.f{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px;font-weight:600}
+input[type=text],textarea,select{width:100%;font-family:inherit;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{resize:none;height:44px}
+.hint{font-size:12.5px;color:var(--sub);line-height:1.55;margin-top:8px}
+
+/* ===== 템플릿 카드 ===== */
+.tpls{display:grid;gap:10px}
+.tpl{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;text-align:left;color:var(--ink)}
+.tpl.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(200,100,59,.15)}
+.tpl b{font-size:16px;display:block;margin-bottom:4px}
+.tpl span{font-size:13px;color:var(--sub);line-height:1.5;display:block}
+.guide{margin-top:10px;background:#F7EFE2;border-radius:12px;padding:12px;font-size:13px;line-height:1.65}
+.guide b{display:block;margin-bottom:4px}
+
+/* ===== 장면 목록 ===== */
+.scene{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.scene-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.scene-top .no{font-weight:800;font-size:14px}
+.scene-top .sp{flex:1}
+.mini{background:#EFE4D3;color:var(--ink);border-radius:8px;padding:6px 9px;font-size:13px;font-weight:700}
+.slots{display:flex;gap:8px;margin-bottom:8px}
+.slot{flex:1;aspect-ratio:9/12;border:2px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:12.5px;color:var(--sub);background:#fff;overflow:hidden;position:relative;text-align:center;padding:4px}
+.slot img,.slot video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slot .tag{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 6px;border-radius:6px;z-index:2}
+.slot .plus{font-size:26px;line-height:1}
+.scene .timein{width:110px}
+
+/* ===== 미리보기 ===== */
+.stage{position:relative;width:100%;max-width:320px;margin:0 auto;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#111}
+.stage canvas{width:100%;height:100%;display:block}
+.safe{position:absolute;left:0;right:0;bottom:0;height:20%;background:repeating-linear-gradient(45deg,rgba(255,255,255,.06) 0 8px,transparent 8px 16px);pointer-events:none;display:none}
+.safe.show{display:block}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+.status{font-size:13.5px;color:var(--sub);text-align:center;margin-top:8px;min-height:20px;line-height:1.5}
+.result{display:none;margin-top:12px}
+.result.show{display:block}
+.result video{width:100%;max-width:320px;display:block;margin:0 auto 10px;border-radius:14px;background:#000}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;max-width:90%}
+.toast.show{opacity:1}
+.switch{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:10px}
+.switch input{width:20px;height:20px}
+input[type=range]{width:100%}
+</style>
+</head>
+<body>
+
+<h1>룸메이드 릴스</h1>
+<p class="lead">폰으로 찍은 사진·영상을 넣으면, 슬라이드쇼가 아닌 새로운 방식의 세로 홍보 영상(릴스·쇼츠용)으로 만들어 줘요. 돈 드는 건 없어요.</p>
+
+<!-- ===== 1단계: 방식 고르기 ===== -->
+<h2><span class="num">1</span>영상 방식 고르기</h2>
+<div class="tpls" id="tpls"></div>
+<div class="guide" id="guide"></div>
+
+<!-- ===== 2단계: 사진·영상과 문구 ===== -->
+<h2><span class="num">2</span>사진·영상 넣고 문구 고치기</h2>
+<div class="card">
+  <label class="f">숙소 이름 (마지막 화면에 크게 나와요)</label>
+  <input type="text" id="mName" maxlength="24">
+  <label class="f">첫 문구 (영상 내내 위쪽에 떠 있어요)</label>
+  <input type="text" id="mHook" maxlength="40">
+  <label class="f">마지막 한 줄</label>
+  <input type="text" id="mCta" maxlength="30">
+  <div class="switch"><input type="checkbox" id="mBrand"><label for="mBrand">마지막 화면에 "managed by ROOMMADE" 넣기</label></div>
+</div>
+<div style="height:12px"></div>
+<div id="scenes"></div>
+<div class="row">
+  <button class="btn ghost" id="addScene">+ 장면 추가</button>
+  <button class="btn ghost" id="addMany">사진 여러 장 한번에</button>
+</div>
+<input type="file" id="fileOne" accept="image/*,video/*" hidden>
+<input type="file" id="fileMany" accept="image/*,video/*" multiple hidden>
+<p class="hint">사진·영상은 이 폰 안에서만 쓰여요. 어디에도 올라가지 않고, 앱을 닫으면 다시 넣어야 해요. 문구는 저장돼요.</p>
+
+<!-- ===== 3단계: 미리보기와 만들기 ===== -->
+<h2><span class="num">3</span>미리보고 영상 만들기</h2>
+<div class="card">
+  <label class="f">빠르기 <span id="speedLabel">보통</span></label>
+  <input type="range" id="speed" min="0.7" max="1.4" step="0.1" value="1">
+  <label class="f">화질</label>
+  <select id="quality">
+    <option value="hd">보통 (720×1280, 빠르고 안정적)</option>
+    <option value="fhd">고화질 (1080×1920, 폰이 버벅이면 보통으로)</option>
+  </select>
+  <label class="f">배경음악 (선택, 내 폰에 있는 음악 파일)</label>
+  <div class="row">
+    <button class="btn ghost" id="musicBtn">음악 고르기</button>
+    <button class="btn ghost" id="musicClear">음악 빼기</button>
+  </div>
+  <input type="file" id="musicFile" accept="audio/*" hidden>
+  <p class="hint" id="musicHint">음악 없이 만들고, 인스타에 올릴 때 인스타 음악을 붙이는 걸 추천해요. 저작권 걱정이 없어요.</p>
+</div>
+<div style="height:14px"></div>
+<div class="stage"><canvas id="cv"></canvas><div class="safe" id="safe"></div></div>
+<div class="switch" style="justify-content:center"><input type="checkbox" id="showSafe"><label for="showSafe">인스타 버튼에 가리는 곳 보기</label></div>
+<div class="bar"><i id="barFill"></i></div>
+<div class="status" id="status">장면에 사진이나 영상을 넣으면 미리볼 수 있어요.</div>
+<div style="height:10px"></div>
+<div class="row">
+  <button class="btn ghost" id="playBtn">▶ 미리보기</button>
+  <button class="btn accent" id="recBtn">영상 만들기</button>
+</div>
+<div class="result" id="result">
+  <video id="outVideo" controls playsinline></video>
+  <div class="row">
+    <button class="btn" id="saveBtn">폰에 저장</button>
+    <button class="btn accent" id="shareBtn">인스타 등으로 보내기</button>
+  </div>
+  <p class="hint" id="fmtHint"></p>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="hiddenMedia" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"></div>
+
+<script>
+/* ==========================================================
+   룸메이드 릴스 — 숙소 홍보 영상 만들기 (단일 HTML)
+   저장 키: 룸메이드릴스-작업 (문구만 저장, 사진·영상은 저장 안 함)
+   ========================================================== */
+
+/* ===== 템플릿 정의 ===== */
+const TEMPLATES = {
+  pov: {
+    name: 'POV 체크인',
+    desc: '게스트 눈높이로 문을 열고 들어가는 1인칭 영상. "내가 여기 묵는 장면"이 떠올라서 예약으로 이어지기 쉬워요.',
+    guide: '<b>찍는 법 (청소 끝나고 1~2분)</b>폰을 세로로 가슴 높이에 들고, 천천히 걸으며 장면마다 3~5초씩 찍어요.<br>문 열기 → 거실 → 침실 → 창밖 뷰 → 욕실 순서가 좋아요. 사진도 돼요.',
+    dur: 2.4, slots: 1,
+    hook: 'POV: 영종도 바다 앞 숙소 문을 열면',
+    cta: '예약은 프로필 링크에서',
+    scenes: ['문 열자마자 이 뷰', '침구는 호텔처럼 바스락', '창가에서 커피 한 잔', '밤엔 조명만 켜면 끝', '체크아웃까지 신경 쓸 일 없어요']
+  },
+  reveal: {
+    name: '청소 리셋 리빌',
+    desc: '청소 전 사진을 손으로 닦아내듯 밀면 셋팅된 방이 나오고, 체크리스트가 하나씩 쌓여요. 게스트에겐 믿음을, 호스트에겐 우리 청소 실력을 보여 줘요.',
+    guide: '<b>찍는 법 (청소할 때 자연스럽게)</b>같은 자리·같은 각도에서 청소 전 1장, 청소 후 1장을 찍어요.<br>청소 전 사진에는 게스트 짐·얼굴·개인 물건이 나오지 않게 해 주세요.',
+    dur: 3.0, slots: 2,
+    hook: '다음 게스트를 위한 리셋',
+    cta: '깨끗함은 기본, 셋팅은 디테일',
+    scenes: ['침구 전부 새로 교체', '수건은 인원×박수만큼', '주방 물기까지 싹', '욕실 머리카락 0', '웰컴 셋팅 완료']
+  },
+  day: {
+    name: '이 창문의 하루',
+    desc: '같은 자리에서 아침·낮·노을·밤을 이어 붙여 시간이 흐르는 영상. 뷰 좋은 숙소(펜트·오션뷰)에 특히 잘 어울려요.',
+    guide: '<b>찍는 법 (며칠에 걸쳐 모아도 돼요)</b>창가 같은 자리에서 시간대별로 1장씩 찍어요. 숙소가 빈 날이나 청소 가는 길에 한 장씩 모으면 돼요.<br>폰을 창틀 같은 곳에 기대서 찍으면 각도가 잘 맞아요.',
+    dur: 2.8, slots: 1,
+    hook: '이 창문의 하루',
+    cta: '이 하루를 그대로 예약하세요',
+    scenes: ['아침 햇살', '한낮의 바다', '노을이 들어오는 시간', '밤의 불빛'],
+    times: ['08:30', '13:00', '18:20', '22:00']
+  }
+};
+const END_DUR = 2.4;
+const SAVE_KEY = '룸메이드릴스-작업';
+
+/* ===== 상태 ===== */
+const state = {
+  tpl: 'pov',
+  meta: { name: '', hook: '', cta: '', brand: true },
+  scenes: [],     // {id, a, b, text, time}
+  speed: 1,
+  quality: 'hd',
+  music: null     // {el, url, name}
+};
+let sceneSeq = 0;
+let pendingSlot = null; // {sceneId, key}
+
+/* ===== 공통 도우미 ===== */
+const $ = (id) => document.getElementById(id);
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+/* ===== 저장 / 불러오기 (문구만) ===== */
+function save() {
+  try {
+    const data = {
+      tpl: state.tpl, meta: state.meta, speed: state.speed, quality: state.quality,
+      scenes: state.scenes.map((s) => ({ text: s.text, time: s.time }))
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch (e) { console.warn('저장 실패', e); }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!TEMPLATES[d.tpl]) return false;
+    state.tpl = d.tpl;
+    state.meta = Object.assign(state.meta, d.meta || {});
+    state.speed = d.speed || 1;
+    state.quality = d.quality || 'hd';
+    state.scenes = (d.scenes || []).map((s) => newScene(s.text, s.time));
+    return state.scenes.length > 0;
+  } catch (e) { console.warn('불러오기 실패', e); return false; }
+}
+function newScene(text, time) {
+  return { id: ++sceneSeq, a: null, b: null, text: text || '', time: time || '' };
+}
+
+/* ===== 템플릿 적용 ===== */
+function applyTemplate(key, keepMedia) {
+  try {
+    const T = TEMPLATES[key];
+    const old = state.scenes;
+    state.tpl = key;
+    state.meta.hook = T.hook;
+    state.meta.cta = T.cta;
+    state.scenes = T.scenes.map((txt, i) => {
+      const s = newScene(txt, T.times ? T.times[i] : '');
+      if (keepMedia && old[i]) { s.a = old[i].a; s.b = T.slots === 2 ? old[i].b : null; }
+      return s;
+    });
+    renderAll();
+    save();
+  } catch (e) { console.error(e); toast('방식을 바꾸지 못했어요'); }
+}
+
+/* ===== 화면 그리기 (UI) ===== */
+function renderTemplates() {
+  const box = $('tpls');
+  box.innerHTML = Object.keys(TEMPLATES).map((k) => {
+    const T = TEMPLATES[k];
+    return `<button class="tpl ${k === state.tpl ? 'on' : ''}" data-tpl="${k}"><b>${esc(T.name)}</b><span>${esc(T.desc)}</span></button>`;
+  }).join('');
+  $('guide').innerHTML = TEMPLATES[state.tpl].guide;
+}
+function slotHtml(scene, key, label) {
+  const m = scene[key];
+  let inner = `<span class="plus">＋</span><span>${esc(label)}</span>`;
+  if (m) {
+    inner = m.type === 'image'
+      ? `<img src="${m.url}" alt="">`
+      : `<video src="${m.url}" muted playsinline preload="metadata"></video>`;
+    inner += `<span class="tag">${esc(label)}</span>`;
+  }
+  return `<div class="slot" data-pick="${scene.id}" data-key="${key}">${inner}</div>`;
+}
+function renderScenes() {
+  const T = TEMPLATES[state.tpl];
+  const box = $('scenes');
+  box.innerHTML = state.scenes.map((s, i) => {
+    const slots = T.slots === 2
+      ? slotHtml(s, 'a', '청소 전') + slotHtml(s, 'b', '청소 후')
+      : slotHtml(s, 'a', '사진·영상');
+    const textLabel = state.tpl === 'reveal' ? '체크리스트 한 줄' : '자막';
+    const timeIn = state.tpl === 'day'
+      ? `<input type="text" class="timein" data-time="${s.id}" value="${esc(s.time)}" placeholder="18:20" inputmode="numeric">`
+      : '';
+    return `<div class="scene">
+      <div class="scene-top"><span class="no">장면 ${i + 1}</span><span class="sp"></span>
+        <button class="mini" data-up="${s.id}">위로</button>
+        <button class="mini" data-del="${s.id}">빼기</button></div>
+      <div class="slots">${slots}</div>
+      <label class="f">${textLabel}</label>
+      <div class="row" style="gap:6px">${timeIn}<input type="text" data-text="${s.id}" value="${esc(s.text)}" maxlength="28"></div>
+    </div>`;
+  }).join('');
+}
+function renderMeta() {
+  $('mName').value = state.meta.name;
+  $('mHook').value = state.meta.hook;
+  $('mCta').value = state.meta.cta;
+  $('mBrand').checked = !!state.meta.brand;
+  $('speed').value = state.speed;
+  $('quality').value = state.quality;
+  updateSpeedLabel();
+}
+function updateSpeedLabel() {
+  const v = Number(state.speed);
+  $('speedLabel').textContent = v < 0.95 ? '느리게' : v > 1.05 ? '빠르게' : '보통';
+}
+function renderAll() {
+  renderTemplates();
+  renderScenes();
+  renderMeta();
+  resizeCanvas();
+  drawStill();
+}
+
+/* ===== 사진·영상 불러오기 ===== */
+function loadMedia(file) {
+  return new Promise((resolve, reject) => {
+    try {
+      const url = URL.createObjectURL(file);
+      if (file.type.startsWith('video/')) {
+        const v = document.createElement('video');
+        v.muted = true; v.playsInline = true; v.preload = 'auto'; v.loop = true;
+        v.setAttribute('playsinline', '');
+        v.src = url;
+        $('hiddenMedia').appendChild(v);
+        v.addEventListener('loadeddata', () => resolve({ type: 'video', el: v, url, name: file.name }), { once: true });
+        v.addEventListener('error', () => reject(new Error('영상을 열 수 없어요')), { once: true });
+      } else {
+        const img = new Image();
+        img.addEventListener('load', () => resolve({ type: 'image', el: img, url, name: file.name }), { once: true });
+        img.addEventListener('error', () => reject(new Error('사진을 열 수 없어요')), { once: true });
+        img.src = url;
+      }
+    } catch (e) { reject(e); }
+  });
+}
+function findScene(id) { return state.scenes.find((s) => s.id === Number(id)); }
+
+/* ===== 캔버스 설정 ===== */
+const cv = $('cv');
+const ctx = cv.getContext('2d');
+let W = 720, H = 1280;
+function resizeCanvas() {
+  if (state.quality === 'fhd') { W = 1080; H = 1920; } else { W = 720; H = 1280; }
+  cv.width = W; cv.height = H;
+}
+const U = (n) => n * W / 720; // 720 기준 크기를 현재 크기로
+
+/* ===== 타임라인 ===== */
+function buildTimeline() {
+  const T = TEMPLATES[state.tpl];
+  const segs = [];
+  let t = 0;
+  state.scenes.forEach((s, i) => {
+    if (!s.a && !s.b) return;
+    const dur = T.dur / state.speed;
+    segs.push({ kind: 'scene', scene: s, idx: i, start: t, dur });
+    t += dur;
+  });
+  const endDur = END_DUR / state.speed;
+  segs.push({ kind: 'end', start: t, dur: endDur });
+  t += endDur;
+  return { segs, total: t };
+}
+
+/* ===== 그리기 도우미 ===== */
+function drawCover(m, zoom, ox, oy, alpha) {
+  if (!m || !m.el) return;
+  const el = m.el;
+  const sw = m.type === 'video' ? el.videoWidth : el.naturalWidth;
+  const sh = m.type === 'video' ? el.videoHeight : el.naturalHeight;
+  if (!sw || !sh) return;
+  const scale = Math.max(W / sw, H / sh) * (zoom || 1);
+  const dw = sw * scale, dh = sh * scale;
+  const dx = (W - dw) / 2 + (ox || 0), dy = (H - dh) / 2 + (oy || 0);
+  ctx.save();
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  try { ctx.drawImage(el, dx, dy, dw, dh); } catch (e) { /* 아직 프레임 없음 */ }
+  ctx.restore();
+}
+function wrapLines(text, maxW) {
+  const words = String(text).split(' ');
+  const lines = [];
+  let cur = '';
+  words.forEach((w) => {
+    const test = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+    else cur = test;
+  });
+  if (cur) lines.push(cur);
+  return lines;
+}
+function shadowText(text, x, y, size, weight, color, align, maxW) {
+  ctx.save();
+  ctx.font = `${weight || 800} ${U(size)}px Pretendard, "Noto Sans KR", sans-serif`;
+  ctx.textAlign = align || 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = color || '#fff';
+  ctx.shadowColor = 'rgba(0,0,0,.55)';
+  ctx.shadowBlur = U(14);
+  ctx.shadowOffsetY = U(2);
+  const lines = wrapLines(text, maxW || U(620));
+  lines.forEach((ln, i) => ctx.fillText(ln, x, y + i * U(size) * 1.28));
+  ctx.restore();
+  return lines.length * U(size) * 1.28;
+}
+function pill(text, x, y, size, bg, fg) {
+  ctx.save();
+  ctx.font = `800 ${U(size)}px Pretendard, "Noto Sans KR", sans-serif`;
+  const tw = ctx.measureText(text).width;
+  const padX = U(18), h = U(size) * 1.7;
+  const w = tw + padX * 2;
+  const left = x - w / 2;
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(left, y, w, h, h / 2); else ctx.rect(left, y, w, h);
+  ctx.fill();
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + h / 2 + U(1));
+  ctx.restore();
+}
+function topShade() {
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.35);
+  g.addColorStop(0, 'rgba(0,0,0,.45)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.35);
+  const g2 = ctx.createLinearGradient(0, H * 0.55, 0, H);
+  g2.addColorStop(0, 'rgba(0,0,0,0)');
+  g2.addColorStop(1, 'rgba(0,0,0,.45)');
+  ctx.fillStyle = g2; ctx.fillRect(0, H * 0.55, W, H * 0.45);
+}
+function hookText(t) {
+  const a = clamp01(t / 0.4);
+  ctx.save(); ctx.globalAlpha = a;
+  shadowText(state.meta.hook, W / 2, H * 0.11, 40, 800, '#fff');
+  ctx.restore();
+}
+
+/* ===== 방식 1: POV 체크인 ===== */
+function drawPOV(seg, lt, isFirst) {
+  const p = lt / seg.dur;
+  const punch = 1 + 0.14 * (1 - ease(lt / 0.35));          // 장면 시작 때 툭 들어오는 줌
+  const drift = 1 + 0.06 * p;                                // 천천히 다가가는 느낌
+  const sway = Math.sin(p * Math.PI) * U(10);                // 걷는 듯 살짝 흔들림
+  drawCover(seg.scene.a, punch * drift, sway, 0, 1);
+  topShade();
+  // 장면 전환 순간 하얀 번쩍임
+  const flash = isFirst ? 0 : clamp01(1 - lt / 0.18) * 0.55;
+  if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash})`; ctx.fillRect(0, 0, W, H); }
+  hookText(seg.start + lt);
+  // 자막: 한 글자씩 타이핑
+  const txt = seg.scene.text || '';
+  const shown = Math.floor(clamp01((lt - 0.2) / 0.9) * txt.length);
+  if (shown > 0) shadowText(txt.slice(0, shown), W / 2, H * 0.62, 52, 800, '#fff');
+}
+
+/* ===== 방식 2: 청소 리셋 리빌 ===== */
+function drawReveal(seg, lt, doneCount) {
+  const s = seg.scene;
+  const before = s.a || s.b, after = s.b || s.a;
+  const holdB = 0.7 / state.speed, wipeD = 1.3 / state.speed;
+  const wp = ease((lt - holdB) / wipeD);                     // 0→1 닦아내기 진행
+  const zoom = 1.04 + 0.03 * (lt / seg.dur);
+  drawCover(after, zoom, 0, 0, 1);
+  // 청소 전 사진을 오른쪽 부분만 남김
+  const edge = W * wp;
+  if (wp < 1) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(edge, 0, W - edge, H); ctx.clip();
+    drawCover(before, zoom, 0, 0, 1);
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(edge, 0, W - edge, H);
+    ctx.restore();
+  }
+  // 닦는 선과 반짝임
+  if (wp > 0 && wp < 1) {
+    ctx.save();
+    const g = ctx.createLinearGradient(edge - U(60), 0, edge + U(10), 0);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(1, 'rgba(255,255,255,.85)');
+    ctx.fillStyle = g; ctx.fillRect(edge - U(60), 0, U(70), H);
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 6; i++) {
+      const yy = (H * (i + 0.5) / 6 + lt * U(140) * (i % 2 ? 1 : -1)) % H;
+      ctx.beginPath(); ctx.arc(edge + U(4), (yy + H) % H, U(4 + (i % 3) * 2), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  topShade();
+  hookText(seg.start + lt);
+  // 위쪽 라벨
+  pill(wp < 0.5 ? '체크아웃 직후' : '리셋 완료', W / 2, H * 0.2, 26, wp < 0.5 ? 'rgba(0,0,0,.6)' : '#C8643B', '#fff');
+  // 체크리스트: 지난 장면 항목 + 이번 항목
+  const items = [];
+  state.scenes.forEach((sc, i) => { if ((sc.a || sc.b) && i <= seg.idx) items.push(sc); });
+  const startY = H * 0.5;
+  items.forEach((sc, i) => {
+    const isNow = sc === s;
+    const a = isNow ? clamp01((wp - 0.6) / 0.3) : 1;
+    if (a <= 0) return;
+    ctx.save(); ctx.globalAlpha = a;
+    const y = startY + i * U(64) - (isNow ? (1 - a) * U(16) : 0);
+    ctx.fillStyle = 'rgba(255,251,244,.92)';
+    ctx.beginPath();
+    const bw = U(560), bx = (W - bw) / 2;
+    if (ctx.roundRect) ctx.roundRect(bx, y, bw, U(52), U(14)); else ctx.rect(bx, y, bw, U(52));
+    ctx.fill();
+    ctx.fillStyle = '#2F5D50';
+    ctx.font = `900 ${U(28)}px Pretendard, sans-serif`;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillText('✓', bx + U(18), y + U(27));
+    ctx.fillStyle = '#2B2620';
+    ctx.font = `700 ${U(26)}px Pretendard, sans-serif`;
+    ctx.fillText(sc.text || '', bx + U(58), y + U(27));
+    ctx.restore();
+  });
+}
+
+/* ===== 방식 3: 이 창문의 하루 ===== */
+const TINTS = [
+  [255, 214, 150, 0.10], [255, 255, 255, 0.0], [255, 120, 60, 0.16], [20, 30, 80, 0.28]
+];
+function toMin(s) {
+  const m = /^(\d{1,2}):?(\d{2})$/.exec(String(s || '').trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+function fmtMin(n) {
+  n = ((Math.round(n) % 1440) + 1440) % 1440;
+  return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+}
+function drawDay(seg, lt, nextSeg) {
+  const p = lt / seg.dur;
+  const fadeStart = 0.6;
+  const zoom = 1.02 + 0.05 * p;
+  drawCover(seg.scene.a, zoom, 0, 0, 1);
+  const tint = TINTS[Math.min(seg.idx, TINTS.length - 1)];
+  if (tint[3] > 0) { ctx.fillStyle = `rgba(${tint[0]},${tint[1]},${tint[2]},${tint[3]})`; ctx.fillRect(0, 0, W, H); }
+  // 다음 장면으로 천천히 겹치기
+  let fade = 0;
+  if (nextSeg && nextSeg.kind === 'scene' && p > fadeStart) {
+    fade = ease((p - fadeStart) / (1 - fadeStart));
+    drawCover(nextSeg.scene.a, 1.02, 0, 0, fade);
+    const t2 = TINTS[Math.min(nextSeg.idx, TINTS.length - 1)];
+    if (t2[3] > 0) { ctx.fillStyle = `rgba(${t2[0]},${t2[1]},${t2[2]},${t2[3] * fade})`; ctx.fillRect(0, 0, W, H); }
+  }
+  topShade();
+  hookText(seg.start + lt);
+  // 시계: 이번 시간 → 다음 시간으로 숫자가 흘러감
+  const a = toMin(seg.scene.time);
+  const b = nextSeg && nextSeg.kind === 'scene' ? toMin(nextSeg.scene.time) : null;
+  let now = a;
+  if (a != null && b != null && fade > 0) {
+    const diff = ((b - a) + 1440) % 1440;
+    now = a + diff * fade;
+  }
+  if (now != null) shadowText(fmtMin(now), W / 2, H * 0.27, 120, 900, '#fff');
+  const label = fade > 0.5 && nextSeg && nextSeg.scene ? nextSeg.scene.text : seg.scene.text;
+  if (label) shadowText(label, W / 2, H * 0.62, 46, 700, '#fff');
+}
+
+/* ===== 마지막 화면 ===== */
+function drawEnd(seg, lt, lastScene) {
+  const p = lt / seg.dur;
+  if (lastScene) {
+    const m = lastScene.b || lastScene.a;
+    drawCover(m, 1.1, 0, 0, 1);
+  }
+  ctx.fillStyle = `rgba(43,38,32,${0.55 + 0.3 * ease(p * 2)})`;
+  ctx.fillRect(0, 0, W, H);
+  const a = ease(lt / 0.5);
+  ctx.save(); ctx.globalAlpha = a;
+  const y0 = H * 0.36 + (1 - a) * U(30);
+  const nameH = shadowText(state.meta.name || '숙소 이름', W / 2, y0, 70, 900, '#FFFBF4');
+  shadowText(state.meta.cta || '', W / 2, y0 + nameH + U(24), 34, 600, '#F1E8D8');
+  if (state.meta.brand) {
+    ctx.font = `700 ${U(22)}px Pretendard, sans-serif`;
+    ctx.fillStyle = 'rgba(255,251,244,.75)';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('managed by ROOMMADE', W / 2, H * 0.72);
+  }
+  ctx.restore();
+}
+
+/* ===== 한 장면 그리기 (시간 t) ===== */
+let lastSegIndex = -1;
+function renderAt(tl, t) {
+  const segs = tl.segs;
+  let i = segs.findIndex((s) => t >= s.start && t < s.start + s.dur);
+  if (i < 0) i = segs.length - 1;
+  const seg = segs[i];
+  const lt = Math.min(seg.dur, t - seg.start);
+  if (i !== lastSegIndex) { syncVideos(seg); lastSegIndex = i; }
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+  if (seg.kind === 'end') {
+    const prev = segs[i - 1];
+    drawEnd(seg, lt, prev && prev.scene);
+    return;
+  }
+  if (state.tpl === 'pov') drawPOV(seg, lt, i === 0);
+  else if (state.tpl === 'reveal') drawReveal(seg, lt);
+  else drawDay(seg, lt, segs[i + 1]);
+}
+
+/* ===== 영상 재생 맞추기 ===== */
+function allVideos() {
+  const list = [];
+  state.scenes.forEach((s) => { ['a', 'b'].forEach((k) => { if (s[k] && s[k].type === 'video') list.push(s[k].el); }); });
+  return list;
+}
+function syncVideos(seg) {
+  try {
+    allVideos().forEach((v) => { try { v.pause(); } catch (e) { } });
+    if (seg.kind !== 'scene') return;
+    ['a', 'b'].forEach((k) => {
+      const m = seg.scene[k];
+      if (m && m.type === 'video') {
+        m.el.currentTime = 0;
+        const pr = m.el.play();
+        if (pr && pr.catch) pr.catch(() => { });
+      }
+    });
+  } catch (e) { console.warn(e); }
+}
+
+/* ===== 멈춘 화면(첫 장면) ===== */
+function drawStill() {
+  try {
+    const tl = buildTimeline();
+    if (tl.segs.length <= 1) {
+      ctx.fillStyle = '#1b1814'; ctx.fillRect(0, 0, W, H);
+      shadowText('장면에 사진을 넣어 주세요', W / 2, H * 0.45, 36, 700, '#F1E8D8');
+      return;
+    }
+    lastSegIndex = -1;
+    renderAt(tl, Math.min(1.2, tl.segs[0].dur * 0.6));
+    allVideos().forEach((v) => { try { v.pause(); } catch (e) { } });
+  } catch (e) { console.error(e); }
+}
+
+/* ===== 재생 루프 (미리보기·녹화 공용) ===== */
+let playing = null; // {raf, onEnd}
+function runTimeline(onTick, onEnd) {
+  const tl = buildTimeline();
+  lastSegIndex = -1;
+  const t0 = performance.now();
+  function frame(now) {
+    const t = (now - t0) / 1000;
+    if (t >= tl.total) {
+      renderAt(tl, tl.total - 0.001);
+      playing = null;
+      onEnd && onEnd();
+      return;
+    }
+    renderAt(tl, t);
+    onTick && onTick(t / tl.total, t);
+    playing.raf = requestAnimationFrame(frame);
+  }
+  playing = { raf: requestAnimationFrame(frame) };
+  return tl;
+}
+function stopTimeline() {
+  if (playing) { cancelAnimationFrame(playing.raf); playing = null; }
+  allVideos().forEach((v) => { try { v.pause(); } catch (e) { } });
+}
+function hasMedia() { return state.scenes.some((s) => s.a || s.b); }
+function setBar(p) { $('barFill').style.width = Math.round(clamp01(p) * 100) + '%'; }
+
+/* ===== 미리보기 ===== */
+function preview() {
+  try {
+    if (!hasMedia()) { toast('먼저 장면에 사진이나 영상을 넣어 주세요'); return; }
+    if (playing) { stopTimeline(); $('playBtn').textContent = '▶ 미리보기'; stopMusic(); drawStill(); return; }
+    $('playBtn').textContent = '■ 멈추기';
+    $('status').textContent = '미리보는 중이에요 (영상 파일은 아직 안 만들어요)';
+    startMusic(false);
+    const tl = runTimeline((p) => setBar(p), () => {
+      $('playBtn').textContent = '▶ 미리보기';
+      $('status').textContent = '마음에 들면 "영상 만들기"를 눌러 주세요.';
+      stopMusic();
+    });
+    $('status').textContent += ` · 길이 ${tl.total.toFixed(1)}초`;
+  } catch (e) { console.error(e); toast('미리보기 중 문제가 생겼어요'); }
+}
+
+/* ===== 배경음악 ===== */
+let audioCtx = null, musicSrc = null, musicGain = null, musicDest = null;
+function ensureAudioGraph() {
+  if (!state.music) return null;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (!musicSrc || musicSrc._el !== state.music.el) {
+    musicSrc = audioCtx.createMediaElementSource(state.music.el);
+    musicSrc._el = state.music.el;
+    musicGain = audioCtx.createGain();
+    musicDest = audioCtx.createMediaStreamDestination();
+    musicSrc.connect(musicGain);
+    musicGain.connect(musicDest);
+    musicGain.connect(audioCtx.destination);
+  }
+  return musicDest;
+}
+function startMusic(forRecord) {
+  try {
+    if (!state.music) return null;
+    const dest = ensureAudioGraph();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const tl = buildTimeline();
+    const el = state.music.el;
+    el.currentTime = 0;
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setValueAtTime(1, audioCtx.currentTime);
+    musicGain.gain.setValueAtTime(1, audioCtx.currentTime + Math.max(0, tl.total - 1.2));
+    musicGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + tl.total);
+    el.play();
+    return forRecord ? dest : null;
+  } catch (e) { console.warn('음악 재생 실패', e); return null; }
+}
+function stopMusic() {
+  try { if (state.music) state.music.el.pause(); } catch (e) { }
+}
+
+/* ===== 영상 파일 만들기 (녹화) ===== */
+let outBlob = null, outExt = 'mp4', outUrl = null;
+function pickMime(withAudio) {
+  const list = withAudio
+    ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  if (!window.MediaRecorder) return null;
+  return list.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+}
+function record() {
+  try {
+    if (!hasMedia()) { toast('먼저 장면에 사진이나 영상을 넣어 주세요'); return; }
+    if (playing) { stopTimeline(); stopMusic(); }
+    if (!cv.captureStream || !window.MediaRecorder) { toast('이 브라우저는 영상 만들기를 지원하지 않아요. 크롬으로 열어 주세요'); return; }
+    const stream = cv.captureStream(30);
+    const dest = startMusic(true);
+    if (dest) dest.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+    const mime = pickMime(!!dest);
+    if (mime === null) { toast('영상 만들기를 지원하지 않는 브라우저예요'); return; }
+    const opts = { videoBitsPerSecond: state.quality === 'fhd' ? 10000000 : 6000000 };
+    if (mime) opts.mimeType = mime;
+    const rec = new MediaRecorder(stream, opts);
+    const chunks = [];
+    rec.addEventListener('dataavailable', (e) => { if (e.data && e.data.size) chunks.push(e.data); });
+    rec.addEventListener('stop', () => {
+      try {
+        const type = rec.mimeType || mime || 'video/webm';
+        outExt = type.includes('mp4') ? 'mp4' : 'webm';
+        outBlob = new Blob(chunks, { type: type.split(';')[0] });
+        if (outUrl) URL.revokeObjectURL(outUrl);
+        outUrl = URL.createObjectURL(outBlob);
+        $('outVideo').src = outUrl;
+        $('result').classList.add('show');
+        $('fmtHint').textContent = outExt === 'mp4'
+          ? 'MP4 파일로 만들어졌어요. 인스타·유튜브에 바로 올릴 수 있어요.'
+          : 'WEBM 파일로 만들어졌어요(이 폰 크롬은 MP4로 못 만들어요). 인스타가 안 받아 주면 캡컷(CapCut)에 넣고 다시 저장하면 MP4가 돼요.';
+        $('status').textContent = `완성! (${(outBlob.size / 1024 / 1024).toFixed(1)}MB) 아래에서 저장하거나 보내 주세요.`;
+        setBar(1);
+        $('recBtn').disabled = false; $('playBtn').disabled = false;
+        stream.getTracks().forEach((t) => { if (t.kind === 'video') t.stop(); });
+        $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) { console.error(e); toast('영상을 마무리하지 못했어요'); }
+    });
+    $('recBtn').disabled = true; $('playBtn').disabled = true;
+    $('result').classList.remove('show');
+    $('status').textContent = '영상 만드는 중이에요. 화면을 끄거나 다른 앱으로 가지 마세요.';
+    rec.start(250);
+    runTimeline((p) => setBar(p), () => {
+      stopMusic();
+      setTimeout(() => { try { rec.stop(); } catch (e) { } }, 200);
+    });
+  } catch (e) {
+    console.error(e);
+    $('recBtn').disabled = false; $('playBtn').disabled = false;
+    toast('영상을 만들지 못했어요: ' + (e.message || e));
+  }
+}
+function fileName() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `숙소영상_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.${outExt}`;
+}
+function saveFile() {
+  try {
+    if (!outBlob) return;
+    const a = document.createElement('a');
+    a.href = outUrl; a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('저장했어요. 갤러리나 "내 파일 > 다운로드"에서 찾을 수 있어요');
+  } catch (e) { console.error(e); toast('저장하지 못했어요'); }
+}
+async function shareFile() {
+  try {
+    if (!outBlob) return;
+    const file = new File([outBlob], fileName(), { type: outBlob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: state.meta.name || '숙소 영상' });
+    } else {
+      saveFile();
+      toast('바로 보내기가 안 돼서 폰에 저장했어요. 인스타에서 갤러리로 골라 주세요');
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    console.error(e); toast('보내지 못했어요. "폰에 저장"을 눌러 주세요');
+  }
+}
+
+/* ===== 이벤트 연결 ===== */
+function bind() {
+  // 방식 고르기
+  $('tpls').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tpl]');
+    if (!b || b.dataset.tpl === state.tpl) return;
+    stopTimeline();
+    applyTemplate(b.dataset.tpl, true);
+    toast(`"${TEMPLATES[b.dataset.tpl].name}" 방식으로 바꿨어요. 문구는 새 방식 예시로 바뀌었어요`);
+  });
+  // 기본 문구
+  [['mName', 'name'], ['mHook', 'hook'], ['mCta', 'cta']].forEach(([id, key]) => {
+    $(id).addEventListener('input', (e) => { state.meta[key] = e.target.value; save(); if (!playing) drawStill(); });
+  });
+  $('mBrand').addEventListener('change', (e) => { state.meta.brand = e.target.checked; save(); });
+  // 장면 목록 (누르기)
+  $('scenes').addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-pick]');
+    if (pick) { pendingSlot = { sceneId: pick.dataset.pick, key: pick.dataset.key }; $('fileOne').value = ''; $('fileOne').click(); return; }
+    const up = e.target.closest('[data-up]');
+    if (up) {
+      const i = state.scenes.findIndex((s) => s.id === Number(up.dataset.up));
+      if (i > 0) { const t = state.scenes[i - 1]; state.scenes[i - 1] = state.scenes[i]; state.scenes[i] = t; renderScenes(); save(); drawStill(); }
+      return;
+    }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      state.scenes = state.scenes.filter((s) => s.id !== Number(del.dataset.del));
+      renderScenes(); save(); drawStill();
+    }
+  });
+  // 장면 목록 (글자 입력)
+  $('scenes').addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.text) { const s = findScene(t.dataset.text); if (s) s.text = t.value; }
+    if (t.dataset.time) { const s = findScene(t.dataset.time); if (s) s.time = t.value; }
+    save();
+    if (!playing) drawStill();
+  });
+  // 사진 한 장 넣기
+  $('fileOne').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f || !pendingSlot) return;
+    try {
+      const m = await loadMedia(f);
+      const s = findScene(pendingSlot.sceneId);
+      if (s) s[pendingSlot.key] = m;
+      renderScenes(); drawStill();
+      $('status').textContent = '▶ 미리보기로 움직임을 확인해 보세요.';
+    } catch (err) { toast(err.message || '파일을 열 수 없어요'); }
+  });
+  // 장면 추가
+  $('addScene').addEventListener('click', () => {
+    state.scenes.push(newScene(''));
+    renderScenes(); save();
+  });
+  // 여러 장 한번에: 빈 칸부터 순서대로 채움
+  $('addMany').addEventListener('click', () => { $('fileMany').value = ''; $('fileMany').click(); });
+  $('fileMany').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const two = TEMPLATES[state.tpl].slots === 2;
+    $('status').textContent = '불러오는 중이에요…';
+    try {
+      for (const f of files) {
+        const m = await loadMedia(f);
+        let s = state.scenes.find((x) => !x.a || (two && !x.b));
+        if (!s) { s = newScene(''); state.scenes.push(s); }
+        if (!s.a) s.a = m; else s.b = m;
+      }
+      renderScenes(); save(); drawStill();
+      $('status').textContent = two
+        ? '청소 전 → 청소 후 순서로 짝지어 넣었어요. 순서가 틀리면 칸을 눌러 바꿔 주세요.'
+        : '순서대로 넣었어요. ▶ 미리보기로 확인해 보세요.';
+    } catch (err) { toast(err.message || '파일을 열 수 없어요'); }
+  });
+  // 빠르기·화질
+  $('speed').addEventListener('input', (e) => { state.speed = Number(e.target.value); updateSpeedLabel(); save(); });
+  $('quality').addEventListener('change', (e) => { state.quality = e.target.value; resizeCanvas(); drawStill(); save(); });
+  // 음악
+  $('musicBtn').addEventListener('click', () => { $('musicFile').value = ''; $('musicFile').click(); });
+  $('musicFile').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    try {
+      if (state.music) { state.music.el.pause(); URL.revokeObjectURL(state.music.url); }
+      const el = new Audio();
+      el.src = URL.createObjectURL(f);
+      el.preload = 'auto';
+      state.music = { el, url: el.src, name: f.name };
+      $('musicHint').textContent = `음악: ${f.name} (영상 길이만큼 쓰고 끝에서 작아져요). 남이 만든 음악은 인스타에서 소리가 꺼질 수 있어요.`;
+    } catch (err) { toast('음악을 열 수 없어요'); }
+  });
+  $('musicClear').addEventListener('click', () => {
+    if (state.music) { state.music.el.pause(); }
+    state.music = null;
+    $('musicHint').textContent = '음악 없이 만들고, 인스타에 올릴 때 인스타 음악을 붙이는 걸 추천해요. 저작권 걱정이 없어요.';
+  });
+  // 미리보기·만들기·저장
+  $('playBtn').addEventListener('click', preview);
+  $('recBtn').addEventListener('click', record);
+  $('saveBtn').addEventListener('click', saveFile);
+  $('shareBtn').addEventListener('click', shareFile);
+  $('showSafe').addEventListener('change', (e) => $('safe').classList.toggle('show', e.target.checked));
+}
+
+/* ===== 시작 ===== */
+(async function init() {
+  try {
+    if (!load()) applyTemplate('pov', false);
+    bind();
+    renderAll();
+    if (document.fonts && document.fonts.load) {
+      await Promise.all([
+        document.fonts.load('800 40px Pretendard'), document.fonts.load('700 40px Pretendard'), document.fonts.load('900 40px Pretendard')
+      ]).catch(() => { });
+      drawStill();
+    }
+  } catch (e) { console.error(e); toast('앱을 여는 중 문제가 생겼어요. 새로고침해 주세요'); }
+})();
+</script>
+</body>
+</html>
