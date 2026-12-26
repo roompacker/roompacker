@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v22.2';
+    var APP_VER='v22.3';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u) && !window.RMBg){   // 📱 v21.9 앱이 몰래 새로 고칠 때는 확인을 건너뛰어요
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -765,7 +765,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.2</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.3</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -4394,8 +4394,8 @@ html,body,.app{background:var(--n-bg)!important}
     let saved=[];
     try{ saved=JSON.parse(localStorage.getItem('roommade-호스트링크')||'[]'); }catch(e){}
     if(!saved.length){ toast('먼저 호스트에게 링크를 한 번 공유해주세요'); return; }
-    // 최신 데이터를 클라우드에 올려 링크 내용 갱신
-    try{ await cloudUpload(true); }catch(e){ toast('❌ 업로드 실패: '+(e&&e.message||'')); return; }
+    // 최신 데이터를 클라우드에 올려 링크 내용 갱신 (백업 + 🏠 v22.3 호스트 전용 자료)
+    try{ await cloudUpload(true); saved=await refreshHostShares(); }catch(e){ toast('❌ 업로드 실패: '+(e&&e.message||'')); return; }
     // 호스트가 여러 명이면 선택 목록, 한 명이면 바로
     if(saved.length===1){ shareUpdateMsg(saved[0]); return; }
     const html=saved.map((s,i)=>`<button class="secondary" data-notify-idx="${i}" style="width:100%;margin-bottom:8px;text-align:left;">📢 ${esc(s.host)} 님에게 알림</button>`).join('')
@@ -4502,6 +4502,43 @@ html,body,.app{background:var(--n-bg)!important}
     return binId;
   }
 
+  /* 🏠 v22.3 호스트 전용 자료
+     호스트 링크에는 그 호스트 객실 자료만 따로 올려요.
+     직원 정보(급여·계좌), 다른 객실, 다른 호스트 기록은 들어가지 않아요. */
+  const HOST_TX_FIELDS=['id','type','targetId','targetName','branch','date','inDate','inNights','inGuests','inTime','checkinTime','inSupplies','outNights','nights','outGuests','guests','status','reviewOnly','reviewKind','checkinOnly','autoFee','billingMonth','amount','netAmount','paid','memo'];
+  function makeHostKey(){
+    const a=new Uint8Array(15); (window.crypto||window.msCrypto).getRandomValues(a);
+    return 'h'+Array.from(a,b=>b.toString(36).padStart(2,'0')).join('');
+  }
+  function buildHostData(ids,host){
+    const idSet=(ids||[]).map(String);
+    const rooms=(state.rooms||[]).filter(r=>idSet.indexOf(String(r.id))>=0)
+      .map(r=>({id:r.id,name:r.name,branch:r.branch,hostName:r.hostName||''}));
+    const branches=rooms.map(r=>r.branch).filter(Boolean);
+    const pick=t=>{const o={};HOST_TX_FIELDS.forEach(k=>{if(t[k]!==undefined&&t[k]!==null&&t[k]!=='')o[k]=t[k];});return o;};
+    const transactions=(state.transactions||[]).filter(t=>t.type==='income'&&(
+      idSet.indexOf(String(t.targetId))>=0 ||
+      (t.autoFee===true && branches.indexOf(t.branch)>=0)   // 펜트 위탁관리비처럼 지점 전체에 붙는 기록
+    )).map(pick);
+    return {app:'roommade-host',version:1,updatedAt:new Date().toISOString(),host:host||'',rooms,transactions};
+  }
+  async function uploadHostShare(entry){
+    if(!entry.key) entry.key=makeHostKey();
+    const res=await fetch(CLOUD.DB_URL+'/shares/'+entry.key+'.json',{method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(buildHostData(entry.rooms,entry.host))});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    entry.link=hostBaseFor(entry.rooms)+'?h='+entry.key;
+    return entry;
+  }
+  // 저장된 호스트 링크를 모두 최신 자료로 다시 올림 (예전 링크는 이때 전용 링크로 바뀜)
+  async function refreshHostShares(){
+    let saved=[]; try{ saved=JSON.parse(localStorage.getItem('roommade-호스트링크')||'[]'); }catch(e){}
+    for(const entry of saved){ if(Array.isArray(entry.rooms)&&entry.rooms.length) await uploadHostShare(entry); }
+    try{ localStorage.setItem('roommade-호스트링크',JSON.stringify(saved)); }catch(e){}
+    return saved;
+  }
+
   // ☁️ 클라우드에서 데이터 복구 (호스트 링크 ID로 되살리기)
   async function cloudRestore(binId){
     binId=(binId||'').trim();
@@ -4549,14 +4586,16 @@ html,body,.app{background:var(--n-bg)!important}
     const btn=$('#rvMakeLink'); const prev=btn?btn.textContent:'';
     try{
       if(btn){btn.disabled=true;btn.textContent='⏳ 올리는 중...';}
-      const binId=await cloudUpload(true); // 전체 데이터를 클라우드에 올림
-      // 링크엔 짧은 ID + 선택 객실만 (URL 짧음 → 아이폰 문제 없음)
-      const roomsParam=encodeURIComponent(checked.join(','));
-      const link=hostBaseFor(checked)+'?id='+binId+'&rooms='+roomsParam;
+      await cloudUpload(true); // 사장님 백업
+      // 🏠 v22.3 호스트에게는 그 객실 자료만 담은 전용 링크를 줘요
+      let prevKey='';
+      try{ const old=JSON.parse(localStorage.getItem('roommade-호스트링크')||'[]').find(x=>x.host===host); if(old&&old.key&&String(old.rooms)===String(checked)) prevKey=old.key; }catch(e){}
+      const hostEntry=await uploadHostShare({host:host, rooms:checked, key:prevKey});
+      const link=hostEntry.link;
       try{
         const saved=JSON.parse(localStorage.getItem('roommade-호스트링크')||'[]');
         const idx=saved.findIndex(x=>x.host===host);
-        const entry={host:host, link:link, rooms:checked, updatedAt:new Date().toISOString()};
+        const entry={host:host, link:link, rooms:checked, key:hostEntry.key, updatedAt:new Date().toISOString()};
         if(idx>=0)saved[idx]=entry; else saved.push(entry);
         localStorage.setItem('roommade-호스트링크',JSON.stringify(saved));
       }catch(e){}
