@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v22.3';
+    var APP_VER='v22.4';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u) && !window.RMBg){   // 📱 v21.9 앱이 몰래 새로 고칠 때는 확인을 건너뛰어요
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -765,7 +765,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.3</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.4</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1682,35 +1682,102 @@ html,body,.app{background:var(--n-bg)!important}
     add.forEach(m=>{
       const key=m.kind+'|'+m.room+'|'+m.dates.join(',');
       list=list.filter(x=>x.key!==key);
-      list.push({key,kind:m.kind,room:m.room,date:m.date,dates:m.dates.slice(),text:m.text,at:Date.now()});
+      list.push({key,kind:m.kind,room:m.room,roomId:m.roomId||'',date:m.date,dates:m.dates.slice(),text:m.text,at:Date.now()});
     });
     writeWidgetNews(list);
     try{ pushWidget(); }catch(e){}
   }
-  let _newsShown={date:'',items:[]};   // 지금 일정 화면에 보여 주는 '새 기록' (같은 날짜를 보는 동안 계속 보여요)
+  /* ✅ v22.4 '앱을 닫아 둔 사이 바뀐 예약' 상자 — 처리할 때까지 남아 있어요
+     · 일정 화면에서 그 날짜를 보면 위젯 표시는 꺼지고(예전과 같아요), 항목은 '처리할 목록'으로 옮겨요.
+     · 그 객실·그 날짜 기록을 고쳐서 저장하거나 새로 기록하면 저절로 "✓ 수정 완료"가 잠깐 보이고 사라져요.
+     · 고칠 게 없으면 항목 옆 [확인] 버튼을 눌러도 똑같이 사라져요.
+     · 다 처리되면 상자 자체가 없어져요. 지난 날짜 항목은 저절로 정리돼요.
+     (백업 파일에는 넣지 않아요 — 이름이 roommade로 시작하지 않아서요) */
+  const NEWS_TODO_KEY='rmApp-newsTodo';
+  function readNewsTodo(){
+    try{
+      const a=JSON.parse(localStorage.getItem(NEWS_TODO_KEY)||'[]');
+      if(!Array.isArray(a))return [];
+      const td=today();
+      return a.filter(x=>x&&x.key&&Array.isArray(x.dates)&&x.dates.some(d=>String(d)>=td));
+    }catch(e){ return []; }
+  }
+  function writeNewsTodo(list){
+    try{
+      if(list.length)localStorage.setItem(NEWS_TODO_KEY,JSON.stringify(list.slice(-60)));
+      else localStorage.removeItem(NEWS_TODO_KEY);
+    }catch(e){}
+  }
+  const _newsJustDone={};   // 방금 처리한 항목 → 잠깐 "✓ 수정 완료"로 보여 주기 {key:{item,until}}
+  let _newsDoneTimer=null;
   function takeWidgetNews(date){
-    if(_newsShown.date===date)return _newsShown.items;
-    let items=[];
     const list=readWidgetNews();
-    if(list.length){
-      items=list.filter(x=>x.dates.indexOf(date)>=0);
-      if(items.length){
-        writeWidgetNews(list.filter(x=>x.dates.indexOf(date)<0));
-        try{ pushWidget(); }catch(e){}
-      }
+    const moving=list.filter(x=>x.dates.indexOf(date)>=0);
+    let todo=readNewsTodo();
+    if(moving.length){
+      // 위젯 표시는 끄고, 처리할 목록으로 옮겨요 (같은 항목이 다시 오면 새 내용으로 바꿔요)
+      moving.forEach(m=>{ todo=todo.filter(x=>x.key!==m.key); todo.push(m); });
+      writeNewsTodo(todo);
+      writeWidgetNews(list.filter(x=>x.dates.indexOf(date)<0));
+      try{ pushWidget(); }catch(e){}
     }
-    _newsShown={date,items};
-    return items;
+    return todo.filter(x=>x.dates.indexOf(date)>=0);
+  }
+  function newsDoneLater(){
+    clearTimeout(_newsDoneTimer);
+    _newsDoneTimer=setTimeout(function(){
+      const now=Date.now();
+      Object.keys(_newsJustDone).forEach(k=>{ if(_newsJustDone[k].until<=now)delete _newsJustDone[k]; });
+      try{ if(activeView==='schedule')renderSchedule(); }catch(e){}
+      if(Object.keys(_newsJustDone).length)newsDoneLater();
+    },2600);
+  }
+  function finishNews(keys){
+    if(!keys.length)return 0;
+    const todo=readNewsTodo();
+    const hit=todo.filter(x=>keys.indexOf(x.key)>=0);
+    if(!hit.length)return 0;
+    writeNewsTodo(todo.filter(x=>keys.indexOf(x.key)<0));
+    const until=Date.now()+2500;
+    hit.forEach(x=>{ _newsJustDone[x.key]={item:x,until}; });
+    newsDoneLater();
+    return hit.length;
+  }
+  /* 기록을 저장하면 그 객실·그 날짜의 바뀐 예약 항목을 '처리 완료'로 봐요 */
+  function newsHandledBy(roomId,roomName,dates){
+    const ds=(dates||[]).filter(Boolean);
+    if(!ds.length)return 0;
+    const short=roomTitleOf(roomName)||roomName||'';
+    const keys=readNewsTodo().filter(x=>
+      (x.roomId?String(x.roomId)===String(roomId):(x.room===short||x.room===roomName))&&
+      x.dates.some(d=>ds.indexOf(d)>=0)
+    ).map(x=>x.key);
+    return finishNews(keys);
   }
   function widgetNewsHTML(date){
     if(!window.RMWidget||window.RMBg||activeView!=='schedule'||document.hidden)return '';
     const items=takeWidgetNews(date);
-    if(!items.length)return '';
-    return `<div style="margin-bottom:8px;background:#FFF1E5;border:1px solid #F3C99B;border-radius:12px;padding:10px 12px;">`+
-      `<b style="font-size:12px;color:#B8641B;">● 앱을 닫아 둔 사이 바뀐 예약</b>`+
-      `<div style="margin-top:5px;font-size:11px;line-height:1.8;color:#8A5A2B;white-space:pre-line;">${esc(items.map(x=>x.text).join('\n'))}</div>`+
-      `<div style="margin-top:4px;font-size:10px;color:#A98563;">확인하셨으면 아래 일정에서 고치거나 기록하시면 돼요. 위젯 표시는 꺼졌어요.</div></div>`;
+    const now=Date.now();
+    const done=Object.keys(_newsJustDone).map(k=>_newsJustDone[k]).filter(o=>o.until>now&&o.item.dates.indexOf(date)>=0).map(o=>o.item);
+    if(!items.length&&!done.length)return '';
+    const row=(x,ok)=>`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px dashed rgba(184,100,27,.18);">`+
+      `<span style="flex:1;min-width:0;font-size:11px;line-height:1.6;color:${ok?'#2E7D4F':'#8A5A2B'};${ok?'text-decoration:line-through;':''}">${esc(x.text)}</span>`+
+      (ok?`<b style="flex:none;font-size:11px;color:#2E7D4F;">✓ 수정 완료</b>`
+         :`<button data-news-ok="${esc(x.key)}" style="flex:none;border:1px solid #F3C99B;background:#FFFFFF;color:#B8641B;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:800;">확인</button>`)+
+      `</div>`;
+    const allDone=!items.length;
+    return `<div style="margin-bottom:8px;background:${allDone?'#E8F6EE':'#FFF1E5'};border:1px solid ${allDone?'#A9DDBE':'#F3C99B'};border-radius:12px;padding:10px 12px;">`+
+      `<b style="font-size:12px;color:${allDone?'#2E7D4F':'#B8641B'};">${allDone?'✓ 바뀐 예약을 모두 처리했어요':'● 앱을 닫아 둔 사이 바뀐 예약'}</b>`+
+      `<div style="margin-top:5px;">${items.map(x=>row(x,false)).join('')}${done.map(x=>row(x,true)).join('')}</div>`+
+      (allDone?'':`<div style="margin-top:4px;font-size:10px;color:#A98563;">아래 일정을 고쳐 저장하거나 새로 기록하면 저절로 '수정 완료'가 돼요. 고칠 게 없으면 [확인]을 눌러 주세요.</div>`)+
+      `</div>`;
   }
+  document.addEventListener('click',function(ev){
+    const b=ev.target.closest('[data-news-ok]');
+    if(!b)return;
+    ev.preventDefault(); ev.stopPropagation();
+    if(finishNews([b.dataset.newsOk])){ try{ renderSchedule(); }catch(e){} }
+  });
   let _widgetTimer=null;
   function pushWidget(){
     if(!window.RMWidget||typeof window.RMWidget.update!=='function')return;
@@ -3727,6 +3794,7 @@ html,body,.app{background:var(--n-bg)!important}
       return false;
     });
 
+    marks.forEach(m=>{ m.roomId=roomId; });   // 📱 v22.4 어느 객실인지 번호로도 기억 (처리 완료 확인용)
     return {added,updated,removed,changes,marks};
   }
 
@@ -5737,8 +5805,10 @@ html,body,.app{background:var(--n-bg)!important}
         }
       }
     }
+    let _newsOk=0;   // ✅ v22.4 바뀐 예약 상자: 이 객실·이 날짜를 저장하면 '수정 완료'
+    try{ _newsOk=newsHandledBy(targetId,target.name,[date,_oldTx&&_oldTx.date]); }catch(e){}
     save();closeModal('txModal');
-    toast('기록을 저장했어요'+autoMsg);
+    toast('기록을 저장했어요'+autoMsg+(_newsOk?' · 바뀐 예약 수정 완료 ✓':''));
     /* 저장 직후 경고 검사는 제거했습니다 — 저장 흐름을 방해할 수 있어요 */
     if(dupMsg)setTimeout(function(){toast(dupMsg);},1300);      // 덮어쓴 사실을 알려줌
     if(linkMsg)setTimeout(function(){toast(linkMsg);},dupMsg?2600:1900);   // 이어붙인 결과도 알려줌
