@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>남은 만남</title>
 <meta name="claude:search" content="소중한 사람의 나이와 1년에 만나는 횟수를 넣으면 앞으로 남은 만남을 점으로 보여 주는 모바일 앱 시안입니다. 노을색 화면에 하얀 점이 하나씩 채워지고, 만남을 늘리면 몇 번이 더 생기는지, 다녀온 만남 기록, 공유 카드도 있습니다. 부모님과 남은 시간 계산기, 남은 만남 계산기라고도 부를 수 있습니다.">
+<meta name="theme-color" content="#c4472a">
+<link rel="manifest" href="./remain-meet.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./remain-meet-icon-192.png">
+<link rel="apple-touch-icon" href="./remain-meet-icon-180.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -249,6 +253,7 @@ $('share').onclick=async()=>{
 
 let lw=0;new ResizeObserver(()=>{const w=cv.clientWidth;if(lw&&w!==lw)draw(false);lw=w}).observe(cv);
 const boot=d=>{if(d&&d.age)st={...st,...d};$('name').value=st.name;render()};
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('./remain-meet-sw.js',{scope:'./remain-meet.html'}).catch(()=>{})}
 window.claude?.hot?.snapshot(()=>st);
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 }
