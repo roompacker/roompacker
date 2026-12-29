@@ -19,6 +19,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{overflow-x:clip}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);word-break:keep-all;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 .hero{background:var(--hero);color:var(--on);padding:28px 20px 26px}
@@ -241,7 +242,8 @@ function makeCard(){
   return c;
 }
 $('share').onclick=async()=>{
-  const c=makeCard(),url=c.toDataURL('image/png'),txt=`${wa(nameOf())} 앞으로 만날 수 있는 날, 약 ${calc(st.per).toLocaleString('ko-KR')}번. 생각보다 많지 않더라.`;
+  let c,url;try{c=makeCard();url=c.toDataURL('image/png')}catch(e){toast('카드를 만들지 못했어요. 다시 눌러 주세요');return}
+  const txt=`${wa(nameOf())} 앞으로 만날 수 있는 날, 약 ${calc(st.per).toLocaleString('ko-KR')}번. 생각보다 많지 않더라.`;
   $('card').src=url;$('card').hidden=false;$('cardNote').hidden=false;
   try{const b=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([b],'남은만남.png',{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});return}
