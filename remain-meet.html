@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>남은 만남</title>
+<meta name="claude:search" content="소중한 사람의 나이와 1년에 만나는 횟수를 넣으면 앞으로 남은 만남을 점으로 보여 주는 모바일 앱 시안입니다. 노을색 화면에 하얀 점이 하나씩 채워지고, 만남을 늘리면 몇 번이 더 생기는지, 다녀온 만남 기록, 공유 카드도 있습니다. 부모님과 남은 시간 계산기, 남은 만남 계산기라고도 부를 수 있습니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111317);--ink:light-dark(#17191e,#eef0f3);--mute:light-dark(#5b616b,#a1a7b0);
+--line:light-dark(#e7e8eb,#272a31);--field:light-dark(#f3f4f6,#1b1e24);
+--hero:light-dark(#c4472a,#9c3820);--on:#ffffff;--acc:light-dark(#c4472a,#ff8466);
+--font:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);word-break:keep-all;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+.hero{background:var(--hero);color:var(--on);padding:28px 20px 26px}
+.wrap{max-width:520px;margin:0 auto}
+.brand{font-size:14px;font-weight:600;opacity:.85;margin:0 0 18px}
+.lead{font-size:18px;font-weight:500;margin:0}
+.big{font-size:56px;line-height:1.05;font-weight:800;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.big small{font-size:28px;font-weight:700;margin-left:2px}
+.tail{font-size:18px;font-weight:500;margin:0 0 20px}
+#dots{display:block;width:100%}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:14px 0 0;opacity:.95}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;background:var(--on)}
+.legend i.f{opacity:.38}
+.sum{font-size:16px;margin:12px 0 0}
+main{padding:8px 20px 40px}
+section{padding:26px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+h2{font-size:20px;line-height:1.3;margin:0 0 14px;font-weight:700}
+.lab{font-size:15px;font-weight:600;margin:18px 0 8px}
+.lab:first-of-type{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--field);cursor:pointer;font-size:15px;transition:background-color .15s,color .15s}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:14px;background:var(--field)}
+.step button{width:48px;height:48px;border:0;background:none;font-size:22px;cursor:pointer;border-radius:14px}
+.step input{width:64px;height:48px;border:0;background:none;text-align:center;font-size:18px;font-weight:700;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{-webkit-appearance:none}
+.unit{color:var(--mute);font-size:15px}
+.text{height:48px;border:1px solid var(--line);border-radius:14px;background:var(--field);padding:0 14px;font-size:16px;width:100%;max-width:260px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.what{font-size:17px;margin:14px 0 0}
+.what b{color:var(--acc);font-weight:800}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.btn{min-height:52px;padding:0 22px;border-radius:26px;border:0;background:var(--acc);color:#fff;font-weight:700;font-size:16px;cursor:pointer;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--field);color:var(--ink);border:1px solid var(--line)}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+#card{display:block;width:100%;max-width:340px;border-radius:16px;margin:16px 0 0;border:1px solid var(--line)}
+details{font-size:14px;color:var(--mute)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ink)}
+details p{margin:6px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 40px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <p class="brand">남은 만남</p>
+  <p class="lead" id="lead">엄마와 앞으로</p>
+  <p class="big"><span id="num">0</span><small>번</small></p>
+  <p class="tail">더 만날 수 있어요</p>
+  <canvas id="dots" aria-label="남은 만남을 점으로 그린 그림" role="img"></canvas>
+  <div class="legend"><span><i></i><b id="lgYear">앞으로 1년</b></span><span><i class="f"></i>그 뒤</span></div>
+  <p class="sum" id="sum"></p>
+</div></header>
+
+<main class="wrap">
+  <section aria-labelledby="h1">
+    <h2 id="h1">누구를 떠올리세요?</h2>
+    <div class="chips" id="who"></div>
+    <div id="custom" hidden>
+      <p class="lab">이름</p>
+      <input class="text" id="name" maxlength="10" placeholder="예: 이모, 민지">
+      <p class="lab">성별</p>
+      <div class="chips" id="sex"></div>
+    </div>
+    <p class="lab">그분 나이</p>
+    <div class="row"><div class="step"><button id="aM" aria-label="나이 줄이기">−</button><input id="age" type="number" inputmode="numeric" min="1" max="110" aria-label="나이"><button id="aP" aria-label="나이 늘리기">＋</button></div><span class="unit">세</span></div>
+    <p class="lab">1년에 몇 번 만나요?</p>
+    <div class="chips" id="freq"></div>
+    <div class="row" style="margin-top:10px"><div class="step"><button id="fM" aria-label="횟수 줄이기">−</button><input id="per" type="number" inputmode="numeric" min="1" max="365" aria-label="1년에 만나는 횟수"><button id="fP" aria-label="횟수 늘리기">＋</button></div><span class="unit">번</span></div>
+    <p class="lab">한 번 만나면 몇 시간쯤?</p>
+    <div class="chips" id="hrs"></div>
+  </section>
+
+  <section aria-labelledby="h2">
+    <h2 id="h2">조금만 더 만나면</h2>
+    <label class="lab" for="more" id="moreLab">1년에 2번 더</label>
+    <input type="range" id="more" min="0" max="24" step="1" value="2">
+    <p class="what" id="what"></p>
+  </section>
+
+  <section aria-labelledby="h3">
+    <h2 id="h3">다녀왔어요</h2>
+    <div class="row"><button class="btn" id="went">오늘 만났어요</button><button class="btn ghost" id="undo" hidden>취소</button></div>
+    <p class="note" id="log">만나고 온 날 눌러 두면 횟수가 쌓여요.</p>
+  </section>
+
+  <section aria-labelledby="h4">
+    <h2 id="h4">보내고 싶은 사람에게</h2>
+    <button class="btn" id="share">공유 카드 만들기</button>
+    <img id="card" alt="남은 만남 공유 카드" hidden>
+    <p class="note" id="cardNote" hidden>카드를 길게 누르면 사진으로 저장할 수 있어요.</p>
+  </section>
+
+  <section>
+    <details>
+      <summary>숫자는 어떻게 나왔나요</summary>
+      <p>국가데이터처 생명표의 평균 기대여명(그 나이에서 앞으로 평균 몇 년 더 사는지)에 1년 만남 횟수를 곱했어요.</p>
+      <p>2025년 생명표: 40세 남 42.2년 여 47.6년, 60세 남 24.0년 여 28.6년, 65세 남 19.8년 여 23.9년. 80세는 2024년 생명표(남 8.5년 여 10.9년)를 썼어요. 그 사이 나이는 이어서 어림했고, 80세가 넘으면 더 거친 어림값이에요.</p>
+      <p>평균일 뿐이라 실제와는 달라요. 숫자보다 오늘 만나는 한 번이 더 중요해요.</p>
+    </details>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const WHO=[{k:'mom',t:'엄마',s:'F'},{k:'dad',t:'아빠',s:'M'},{k:'gma',t:'할머니',s:'F'},{k:'gpa',t:'할아버지',s:'M'},{k:'etc',t:'직접 입력',s:null}];
+const SEX=[{k:'F',t:'여성'},{k:'M',t:'남성'},{k:'X',t:'말하지 않기'}];
+const FREQ=[{n:2,t:'명절에만'},{n:4,t:'계절마다'},{n:12,t:'달마다'},{n:52,t:'주마다'}];
+const HRS=[{n:2,t:'2시간'},{n:5,t:'반나절'},{n:10,t:'하루'},{n:24,t:'자고 와요'}];
+const KEY='remain-meet-v1';
+const DEF={who:'mom',name:'',sex:'F',age:62,per:4,hrs:5,more:2,log:[]};
+let st={...DEF};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)st={...DEF,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+// 기대여명 기준점 (국가데이터처 생명표, 80세는 2024년)
+const PTS={M:[[0,81.2],[40,42.2],[60,24.0],[65,19.8],[80,8.5]],F:[[0,86.9],[40,47.6],[60,28.6],[65,23.9],[80,10.9]]};
+function lifeLeft(age,s){
+  if(s==='X')return (lifeLeft(age,'M')+lifeLeft(age,'F'))/2;
+  const p=PTS[s];
+  if(age>=80)return Math.max(1,p[4][1]*Math.pow(.93,age-80));
+  for(let i=1;i<p.length;i++){const[a0,v0]=p[i-1],[a1,v1]=p[i];if(age<=a1)return v0+(v1-v0)*(age-a0)/(a1-a0)}
+}
+const sexOf=()=>{const w=WHO.find(w=>w.k===st.who);return w.s||st.sex};
+const nameOf=()=>{const w=WHO.find(w=>w.k===st.who);return w.s?w.t:(st.name.trim()||'그분')};
+function wa(word){const c=word.charCodeAt(word.length-1);if(c<0xAC00||c>0xD7A3)return word+'와';return word+((c-0xAC00)%28?'과':'와')}
+const calc=(per)=>Math.max(0,Math.round(lifeLeft(st.age,sexOf())*per));
+
+function chips(el,list,cur,val,on){
+  el.innerHTML=list.map((x,i)=>`<button class="chip" data-i="${i}" aria-pressed="${val(x)===cur}">${x.t}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('.chip');if(b){on(list[+b.dataset.i]);render()}};
+}
+
+const cv=$('dots'),ctx=cv.getContext('2d');
+let anim=0,lastN=-1;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function draw(full){
+  const n=calc(st.per),yr=Math.min(n,st.per);
+  const W=cv.clientWidth||320,Hmax=Math.min(W*0.9,340);
+  let s=Math.sqrt(W*Hmax/Math.max(n,1));s=Math.max(5,Math.min(30,s));
+  let cols=Math.max(1,Math.floor(W/s));s=W/cols;
+  const rows=Math.max(1,Math.ceil(n/cols)),H=Math.ceil(rows*s);
+  const dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const r=s*0.32;cancelAnimationFrame(anim);
+  const paint=k=>{ctx.clearRect(0,0,W,H);
+    for(let i=0;i<k;i++){const x=(i%cols)*s+s/2,y=Math.floor(i/cols)*s+s/2;
+      ctx.globalAlpha=i<yr?1:.38;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+    ctx.globalAlpha=1};
+  if(still||!full){paint(n);$('num').textContent=n.toLocaleString('ko-KR');return}
+  const t0=performance.now(),D=Math.min(1600,400+n*3);
+  const step=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);paint(Math.round(n*e));
+    $('num').textContent=Math.round(n*e).toLocaleString('ko-KR');if(p<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+
+function render(){
+  const w=WHO.find(w=>w.k===st.who);
+  chips($('who'),WHO,st.who,x=>x.k,x=>st.who=x.k);
+  chips($('sex'),SEX,st.sex,x=>x.k,x=>st.sex=x.k);
+  chips($('freq'),FREQ,st.per,x=>x.n,x=>st.per=x.n);
+  chips($('hrs'),HRS,st.hrs,x=>x.n,x=>st.hrs=x.n);
+  $('custom').hidden=!!w.s;
+  if(document.activeElement!==$('age'))$('age').value=st.age;
+  if(document.activeElement!==$('per'))$('per').value=st.per;
+  const nm=nameOf(),n=calc(st.per),days=n*st.hrs/24;
+  $('lead').textContent=wa(nm)+' 앞으로';
+  $('lgYear').textContent=`앞으로 1년, ${Math.min(n,st.per)}번`;
+  $('sum').textContent=n?`한 번에 ${st.hrs}시간씩이면, 다 합쳐 약 ${days<1?'하루가 안 돼요':Math.round(days)+'일이에요'}.`:'';
+  const m=+st.more,n2=calc(st.per+m);
+  $('more').value=m;$('moreLab').textContent=m?`1년에 ${m}번 더 만나면`:'지금처럼 만나면';
+  $('what').innerHTML=m?`<b>${(n2-n).toLocaleString('ko-KR')}번</b>이 더 생겨서, 모두 ${n2.toLocaleString('ko-KR')}번이에요.`:'슬라이더를 밀어 보세요.';
+  const yr=new Date().getFullYear(),c=st.log.filter(d=>d.startsWith(yr+'')).length;
+  $('log').textContent=st.log.length?`올해 ${wa(nm)} 함께한 만남 ${c}번을 기록했어요.`:'만나고 온 날 눌러 두면 횟수가 쌓여요.';
+  $('undo').hidden=!st.log.length;
+  if(n!==lastN){lastN=n;draw(true)}else{$('num').textContent=n.toLocaleString('ko-KR')}
+  if(still)$('num').textContent=n.toLocaleString('ko-KR');
+  save();
+}
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+$('aM').onclick=()=>{st.age=clamp(st.age-1,1,110);render()};
+$('aP').onclick=()=>{st.age=clamp(st.age+1,1,110);render()};
+$('fM').onclick=()=>{st.per=clamp(st.per-1,1,365);render()};
+$('fP').onclick=()=>{st.per=clamp(st.per+1,1,365);render()};
+$('age').oninput=e=>{const v=parseInt(e.target.value);if(v>=1&&v<=110){st.age=v;render()}};
+$('per').oninput=e=>{const v=parseInt(e.target.value);if(v>=1&&v<=365){st.per=v;render()}};
+$('age').onblur=$('per').onblur=()=>render();
+$('name').value=st.name;
+$('name').oninput=e=>{st.name=e.target.value;render()};
+$('more').oninput=e=>{st.more=+e.target.value;render()};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+$('went').onclick=()=>{st.log.push(today());render();toast('오늘 만남을 기록했어요')};
+$('undo').onclick=()=>{st.log.pop();render();toast('마지막 기록을 지웠어요')};
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function makeCard(){
+  const n=calc(st.per),nm=nameOf(),c=document.createElement('canvas'),W=1080,H=1350;c.width=W;c.height=H;
+  const g=c.getContext('2d'),hero=getComputedStyle(document.querySelector('.hero')).backgroundColor;
+  g.fillStyle=hero;g.fillRect(0,0,W,H);g.fillStyle='#fff';
+  const f='"Pretendard Variable",Pretendard,sans-serif';
+  g.font=`600 40px ${f}`;g.globalAlpha=.85;g.fillText('남은 만남',90,130);g.globalAlpha=1;
+  g.font=`500 54px ${f}`;g.fillText(wa(nm)+' 앞으로',90,250);
+  g.font=`800 180px ${f}`;const t=n.toLocaleString('ko-KR');g.fillText(t,84,430);
+  const tw=g.measureText(t).width;g.font=`700 80px ${f}`;g.fillText('번',96+tw,430);
+  g.font=`500 54px ${f}`;g.fillText('더 만날 수 있어요',90,520);
+  const bx=90,by=590,bw=W-180,bh=560;let s=Math.sqrt(bw*bh/Math.max(n,1));s=Math.max(10,Math.min(80,s));
+  const cols=Math.max(1,Math.floor(bw/s));s=bw/cols;
+  for(let i=0;i<n;i++){const x=bx+(i%cols)*s+s/2,y=by+Math.floor(i/cols)*s+s/2;if(y>by+bh)break;
+    g.globalAlpha=i<st.per?1:.38;g.beginPath();g.arc(x,y,s*.32,0,7);g.fill()}
+  g.globalAlpha=.85;g.font=`500 36px ${f}`;g.fillText('이번 주말, 한 번 더 만나러 가요',90,1250);
+  return c;
+}
+$('share').onclick=async()=>{
+  const c=makeCard(),url=c.toDataURL('image/png'),txt=`${wa(nameOf())} 앞으로 만날 수 있는 날, 약 ${calc(st.per).toLocaleString('ko-KR')}번. 생각보다 많지 않더라.`;
+  $('card').src=url;$('card').hidden=false;$('cardNote').hidden=false;
+  try{const b=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([b],'남은만남.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:txt});return}
+    if(navigator.share){await navigator.share({text:txt});return}
+    throw 0}catch(e){
+    if(e&&e.name==='AbortError')return;
+    try{await navigator.clipboard.writeText(txt);toast('문장을 복사했어요. 카드는 길게 눌러 저장하세요')}catch(_){toast('카드를 길게 눌러 저장하세요')}}
+};
+
+let lw=0;new ResizeObserver(()=>{const w=cv.clientWidth;if(lw&&w!==lw)draw(false);lw=w}).observe(cv);
+const boot=d=>{if(d&&d.age)st={...st,...d};$('name').value=st.name;render()};
+window.claude?.hot?.snapshot(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
