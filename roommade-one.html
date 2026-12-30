@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v22.4';
+    var APP_VER='v22.5';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u) && !window.RMBg){   // 📱 v21.9 앱이 몰래 새로 고칠 때는 확인을 건너뛰어요
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -753,6 +753,76 @@ html,body,.app{background:var(--n-bg)!important}
 .logo:after,.logo:before{display:none!important}
 </style>
 <style id="roommade-v212">.reportbox{font-size:12px!important;line-height:1.75!important}</style>
+<style id="roommade-v225-popups">
+/* ═══════════ 💬 v22.5 팝업과 움직이는 아이콘 ═══════════ */
+/* 토스트 (알리기만 할 때) */
+.rm5-toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:260;display:flex;align-items:center;gap:10px;max-width:min(92vw,440px);background:#1E2A36;color:#FFFFFF;border-radius:16px;padding:10px 16px 10px 10px;font-size:13px;font-weight:700;line-height:1.4;box-shadow:0 10px 28px rgba(20,30,45,.28);word-break:keep-all;pointer-events:none;opacity:0;transform:translate(-50%,24px);transition:transform .32s cubic-bezier(.3,1.3,.5,1),opacity .2s}
+.rm5-toast.on{opacity:1;transform:translate(-50%,0)}
+.rm5-ti{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none}
+.rm5-ti svg{width:16px;height:16px;fill:none;stroke:#FFFFFF;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.rm5-toast.k-ok .rm5-ti{background:#2F8A57}.rm5-toast.k-err .rm5-ti{background:#C0392B}.rm5-toast.k-warn .rm5-ti{background:#D98A0B}.rm5-toast.k-info .rm5-ti{background:#2C5C87}
+.rm5-toast.k-ok.on .rm5-ti path{stroke-dasharray:24;stroke-dashoffset:24;animation:rm5draw .4s .12s forwards}
+.rm5-toast.k-err.on .rm5-ti{animation:rm5pop .45s cubic-bezier(.3,1.6,.5,1)}
+.rm5-toast.k-warn.on .rm5-ti{animation:rm5shake .5s .1s}
+/* 확인 창 · 안내 창 */
+.rm5-dlg{position:fixed;inset:0;z-index:300;background:rgba(20,30,45,.46);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;transition:opacity .2s}
+.rm5-dlg.open{opacity:1}
+.rm5-box{width:100%;max-width:360px;max-height:82vh;overflow:auto;background:#FFFFFF;border-radius:24px;padding:22px 18px 16px;text-align:center;box-shadow:0 18px 40px rgba(20,30,45,.25);transform:scale(.92);transition:transform .28s cubic-bezier(.3,1.4,.5,1)}
+.rm5-dlg.open .rm5-box{transform:none}
+.rm5-di{width:54px;height:54px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center}
+.rm5-di svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rm5-di.k-del,.rm5-di.k-err{background:#F8DEDA;color:#C0392B}
+.rm5-di.k-ask,.rm5-di.k-info{background:#E2EBF5;color:#1D4468}
+.rm5-di.k-ok{background:#DCEFE3;color:#2F8A57}
+.rm5-di.k-warn{background:#FBEACB;color:#B06F00}
+.rm5-dlg.open .rm5-di.k-del,.rm5-dlg.open .rm5-di.k-warn{animation:rm5shake .5s .15s}
+.rm5-dlg.open .rm5-di.k-ok path{stroke-dasharray:24;stroke-dashoffset:24;animation:rm5draw .45s .15s forwards}
+.rm5-dlg.open .rm5-di.k-ask,.rm5-dlg.open .rm5-di.k-info,.rm5-dlg.open .rm5-di.k-err{animation:rm5pop .45s .05s cubic-bezier(.3,1.6,.5,1) backwards}
+.rm5-dt{margin:0 0 6px;font-size:17px;line-height:1.35;color:#1E2A36;font-weight:900;word-break:keep-all}
+.rm5-dp{margin:0 0 16px;font-size:13.5px;line-height:1.6;color:#55616C;white-space:pre-line;word-break:keep-all}
+.rm5-dp.long{text-align:left;background:#F4F5F0;border-radius:14px;padding:11px 13px;font-size:12.5px}
+.rm5-db{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rm5-db.one{grid-template-columns:1fr}
+.rm5-db button{border:0;border-radius:14px;min-height:48px;font-size:15px;font-weight:800;font-family:inherit}
+.rm5-no{background:#EDEEE7;color:#1D4468}
+.rm5-yes{background:#1D4468;color:#FFFFFF}
+.rm5-yes.danger{background:#C0392B}
+.rm5-db button:focus-visible{outline:3px solid #F08A2C;outline-offset:2px}
+/* 배너 (예약이 자동으로 바뀌었을 때) */
+.rm5-banner{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:250;width:min(94vw,520px);display:flex;align-items:center;gap:10px;background:#FFF6E6;border:1px solid #F3D39A;border-radius:18px;padding:11px 10px 11px 12px;box-shadow:0 10px 26px rgba(80,55,10,.16);opacity:0;transform:translate(-50%,-140%);transition:transform .38s cubic-bezier(.3,1.2,.5,1),opacity .2s}
+.rm5-banner.on{opacity:1;transform:translate(-50%,0)}
+.rm5-bi{width:34px;height:34px;flex:none;border-radius:12px;background:#FFFFFF;color:#D98A0B;display:grid;place-items:center}
+.rm5-bi svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 8%}
+.rm5-banner.on .rm5-bi svg{animation:rm5bell 1s .2s ease 2}
+.rm5-bt{flex:1;min-width:0;cursor:pointer}
+.rm5-bt b{display:block;font-size:13.5px;color:#3E2A00}
+.rm5-bt span{display:block;font-size:12px;color:#6A4D12;line-height:1.4;margin-top:1px;word-break:keep-all}
+.rm5-bgo{border:0;background:#3E2A00;color:#FFFFFF;border-radius:10px;padding:0 12px;min-height:36px;font-size:12.5px;font-weight:800;font-family:inherit;flex:none}
+.rm5-bx{border:0;background:none;color:#8A6E38;width:34px;height:36px;font-size:15px;flex:none;font-family:inherit}
+/* 툴팁 */
+.rm5-tip{position:fixed;z-index:270;max-width:min(240px,86vw);background:#1E2A36;color:#FFFFFF;font-size:12.5px;line-height:1.45;font-weight:600;border-radius:11px;padding:8px 11px;word-break:keep-all;opacity:0;transform:translateY(5px);transition:opacity .18s,transform .22s;pointer-events:none}
+.rm5-tip.on{opacity:1;transform:none}
+.rm5-tip::after{content:"";position:absolute;left:var(--ax,20px);top:-6px;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:#1E2A36}
+.rm5-tip.up::after{top:auto;bottom:-6px;border-bottom:0;border-top:6px solid #1E2A36}
+[data-tip]{cursor:help}
+/* 바텀시트 (등록·기록 창): 어두운 바탕이 서서히, 창은 탄력 있게 올라와요 */
+.modal.open{animation:rm5fade .2s ease}
+.modal.open>.sheet{animation:rm5up .34s cubic-bezier(.2,.9,.3,1) both}
+/* 예약 변경 상자 종 */
+.rm5-bell{display:inline-block;transform-origin:50% 12%;animation:rm5bell 1s .3s ease 2}
+/* 움직임 */
+@keyframes rm5draw{to{stroke-dashoffset:0}}
+@keyframes rm5pop{0%{transform:scale(0)}100%{transform:scale(1)}}
+@keyframes rm5shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@keyframes rm5bell{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}}
+@keyframes rm5fade{from{background-color:rgba(0,0,0,0)}}
+@keyframes rm5up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){
+  .rm5-toast,.rm5-dlg,.rm5-box,.rm5-banner,.rm5-tip{transition:none}
+  .rm5-toast *,.rm5-dlg *,.rm5-banner *,.rm5-bell,.modal.open,.modal.open>.sheet{animation:none!important}
+  .rm5-ti path,.rm5-di path{stroke-dashoffset:0!important;stroke-dasharray:none!important}
+}
+</style>
 </head>
 <body class="notranslate" translate="no">
 <div class="app">
@@ -765,7 +835,7 @@ html,body,.app{background:var(--n-bg)!important}
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.4</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v22.5</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1923,11 +1993,11 @@ html,body,.app{background:var(--n-bg)!important}
 
   function recalcFeeNow(){
     const cfg=(typeof loadMF==='function')?loadMF():null;
-    if(!cfg||!cfg.active)return alert('관리비 자동등록이 꺼져 있어요.\n관리 탭에서 켜주세요.');
+    if(!cfg||!cfg.active)return rmInfo('관리비 자동등록이 꺼져 있어요.\n관리 탭에서 켜주세요.');
     const label=cfg.label||'위탁관리비';
     const rids=(state.rooms||[]).filter(r=>r.branch===cfg.branch).map(r=>String(r.id));
     const fees=(state.transactions||[]).filter(t=>t.autoFee===true);
-    if(!fees.length)return alert('관리비 항목이 없어요.');
+    if(!fees.length)return rmInfo('관리비 항목이 없어요.');
 
     const lines=[]; const plan=[];
     fees.forEach(t=>{
@@ -1950,7 +2020,7 @@ html,body,.app{background:var(--n-bg)!important}
       '        초과 1건당 '+money(cfg.overFee||50000),
       '        상한 : 7월까지 '+money(3500000)+' / 8월부터 '+money(3800000),
       '','━━━━━━━━━━━━━━',...lines,'━━━━━━━━━━━━━━'];
-    if(!plan.length){ alert(msg.join('\n')+'\n\n모두 정확합니다 ✅'); return; }
+    if(!plan.length){ rmInfo(msg.join('\n')+'\n\n모두 정확합니다 ✅'); return; }
     msg.push('','바꿀 항목 '+plan.length+'개 — 적용할까요?');
     if(!confirm(msg.join('\n')))return;
 
@@ -1961,7 +2031,7 @@ html,body,.app{background:var(--n-bg)!important}
       p.t.memo='위탁관리비 ('+p.cnt+'회'+(p.cnt>p.BASE?' / 초과 '+(p.cnt-p.BASE)+'건':'')+(p.fee>=p.MAX&&p.cnt>p.BASE?' / 상한도달':'')+')';
     });
     save(); render();
-    alert('✅ '+plan.length+'개 항목을 다시 계산했어요.');
+    rmInfo('✅ '+plan.length+'개 항목을 다시 계산했어요.');
   }
 
   /* 🛟 기록 감시
@@ -2018,7 +2088,156 @@ html,body,.app{background:var(--n-bg)!important}
     el.style.color=ok?'#3B8360':'#9A5F55';
   }
 
-  function toast(msg){$('.toast')?.remove();const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.append(el);setTimeout(()=>el.remove(),1900)}
+  /* ═══════════ 💬 v22.5 팝업과 움직이는 아이콘 ═══════════
+     · 토스트: 알리기만 할 때. 아래에 잠깐 떴다 사라져요 (성공·오류·주의·안내 아이콘이 움직여요)
+     · 확인 창: 지우기·지급처럼 되돌리기 어려운 일 앞에서만 (지우기는 빨간 버튼)
+     · 안내 창(모달): 예전 알림창(alert) 대신 쓰는 화면 가운데 창
+     · 배너: 에어비앤비 예약이 자동으로 바뀌었을 때 맨 위에 남는 알림
+     · 툴팁: data-tip 이 붙은 표시를 누르면 뜻을 짧게 알려 줘요
+     문제가 생기면 예전 방식(기본 알림창)으로 자동으로 돌아가요. */
+  const RM5_IC={
+    ok:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    err:'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+    warn:'<svg viewBox="0 0 24 24"><path d="M12 6.5v7M12 17.5h.01"/></svg>',
+    info:'<svg viewBox="0 0 24 24"><path d="M12 11v6.5M12 6.5h.01"/></svg>',
+    del:'<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13M10.5 11v5M13.5 11v5"/></svg>',
+    ask:'<svg viewBox="0 0 24 24"><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.6v.6M12 17.5h.01"/></svg>',
+    bell:'<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'
+  };
+  function rm5Kind(m){
+    m=String(m||'');
+    if(/^\s*(❌|⛔)/.test(m)||/실패|오류|에러/.test(m))return 'err';
+    if(/^\s*⚠/.test(m))return 'warn';
+    if(/^\s*(✅|☑|✔)/.test(m)||/완료|저장|복사|처리|삭제됐|삭제했|지웠|반영/.test(m))return 'ok';
+    return 'info';
+  }
+  function rm5Strip(m){return String(m==null?'':m).replace(/^\s*(✅|❌|⚠️|⚠|☑️|☑|✔️|✔|⛔)\s*/,'');}
+  function toast(msg,opt){
+    try{
+      opt=opt||{};
+      document.querySelectorAll('.rm5-toast,.toast').forEach(x=>x.remove());
+      const k=opt.kind||rm5Kind(msg);
+      const el=document.createElement('div');
+      el.className='rm5-toast k-'+k;
+      el.setAttribute('role','status');
+      el.innerHTML='<span class="rm5-ti">'+RM5_IC[k]+'</span><span class="rm5-tx"></span>';
+      el.querySelector('.rm5-tx').textContent=rm5Strip(msg);
+      document.body.append(el);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
+      const ms=Math.min(4200,1900+String(msg||'').length*30);
+      setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.remove(),320);},ms);
+    }catch(e){
+      $('.toast')?.remove();const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.append(el);setTimeout(()=>el.remove(),1900);
+    }
+  }
+  /* 화면 가운데 창 (확인 창 · 안내 창 공통) */
+  function rm5Dialog(o){
+    return new Promise(function(res){
+      try{
+        const raw=String(o.msg==null?'':o.msg);
+        let title=o.title||'', body=raw;
+        if(!title){
+          const lines=raw.split('\n');
+          if(lines.length>1){ title=rm5Strip(lines[0]); body=lines.slice(1).join('\n').replace(/^\n+/,''); }
+          else { title=rm5Strip(raw); body=''; }
+        }
+        const id='rm5dlg'+Date.now()+Math.floor(Math.random()*999);
+        const w=document.createElement('div');
+        w.className='rm5-dlg'; w.id=id;
+        w.innerHTML='<div class="rm5-box" role="'+(o.confirm?'alertdialog':'dialog')+'" aria-modal="true" aria-labelledby="'+id+'t">'+
+          '<div class="rm5-di k-'+o.kind+'">'+(RM5_IC[o.kind]||RM5_IC.info)+'</div>'+
+          '<h3 class="rm5-dt" id="'+id+'t"></h3><p class="rm5-dp"></p>'+
+          '<div class="rm5-db'+(o.confirm?'':' one')+'">'+(o.confirm?'<button type="button" class="rm5-no"></button>':'')+'<button type="button" class="rm5-yes'+(o.danger?' danger':'')+'"></button></div></div>';
+        w.querySelector('.rm5-dt').textContent=title;
+        const p=w.querySelector('.rm5-dp');
+        if(body.trim()){ p.textContent=body; if(body.split('\n').length>3||body.length>90)p.classList.add('long'); } else p.remove();
+        w.querySelector('.rm5-yes').textContent=o.ok||'확인';
+        if(o.confirm)w.querySelector('.rm5-no').textContent=o.cancel||'취소';
+        document.body.append(w);
+        requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('open')));
+        try{ modalStack.push(id); }catch(_){}
+        let done=false;
+        const fin=function(v){
+          if(done)return; done=true;
+          w.classList.remove('open');
+          try{ modalStack=modalStack.filter(m=>m!==id); }catch(_){}
+          document.removeEventListener('keydown',onKey,true);
+          setTimeout(()=>w.remove(),260);
+          res(v);
+        };
+        const onKey=function(e){ if(e.key==='Escape'){e.preventDefault();fin(!o.confirm);} };
+        document.addEventListener('keydown',onKey,true);
+        /* 휴대폰 뒤로 가기로 닫히면 '취소'로 봐요 */
+        setTimeout(function(){
+          try{ new MutationObserver(function(){ if(!w.classList.contains('open'))fin(!o.confirm); }).observe(w,{attributes:true,attributeFilter:['class']}); }catch(_){}
+        },60);
+        w.addEventListener('click',function(e){
+          if(e.target.closest('.rm5-yes'))return fin(true);
+          if(e.target.closest('.rm5-no'))return fin(false);
+          if(e.target===w)fin(!o.confirm);
+        });
+        setTimeout(function(){ try{ w.querySelector(o.danger?'.rm5-no':'.rm5-yes').focus({preventScroll:true}); }catch(_){} },80);
+      }catch(e){
+        try{ if(o.confirm)res(window.confirm(o.msg)); else { window.alert(o.msg); res(true); } }catch(_){ res(false); }
+      }
+    });
+  }
+  function rmConfirm(msg,opt){
+    opt=opt||{};
+    return rm5Dialog({msg:msg,title:opt.title,ok:opt.ok,cancel:opt.cancel,danger:!!opt.danger,confirm:true,kind:opt.danger?'del':'ask'});
+  }
+  function rmInfo(msg,opt){
+    opt=opt||{};
+    rm5Dialog({msg:msg,title:opt.title,ok:opt.ok||'확인',confirm:false,kind:opt.kind||rm5Kind(msg)});
+  }
+  /* 맨 위 배너 — 확인을 누를 때까지 남아요 */
+  function rmBanner(title,text,opt){
+    opt=opt||{};
+    try{
+      document.querySelectorAll('.rm5-banner').forEach(x=>x.remove());
+      const b=document.createElement('div');
+      b.className='rm5-banner'; b.setAttribute('role','status');
+      b.innerHTML='<span class="rm5-bi">'+RM5_IC.bell+'</span><div class="rm5-bt"><b></b><span></span></div>'+
+        (opt.btn?'<button type="button" class="rm5-bgo"></button>':'')+'<button type="button" class="rm5-bx" aria-label="닫기">✕</button>';
+      b.querySelector('b').textContent=title||'';
+      b.querySelector('.rm5-bt span').textContent=text||'';
+      if(opt.btn)b.querySelector('.rm5-bgo').textContent=opt.btn;
+      document.body.append(b);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('on')));
+      const close=function(){ b.classList.remove('on'); setTimeout(()=>b.remove(),320); };
+      b.addEventListener('click',function(e){
+        if(e.target.closest('.rm5-bx'))return close();
+        if(e.target.closest('.rm5-bgo')||e.target.closest('.rm5-bt')){ close(); try{ opt.onBtn&&opt.onBtn(); }catch(_){} }
+      });
+    }catch(e){ toast(title+(text?' · '+text:'')); }
+  }
+  /* 툴팁 — data-tip 표시를 누르면 3초 동안 뜻을 보여 줘요 */
+  (function(){
+    let tipEl=null, tipT=null;
+    const hide=function(){ if(tipEl){ tipEl.remove(); tipEl=null; } clearTimeout(tipT); };
+    document.addEventListener('click',function(e){
+      const t=e.target.closest&&e.target.closest('[data-tip]');
+      if(!t){ hide(); return; }
+      e.preventDefault(); e.stopPropagation();
+      try{
+        hide();
+        tipEl=document.createElement('div'); tipEl.className='rm5-tip'; tipEl.setAttribute('role','tooltip');
+        tipEl.textContent=t.getAttribute('data-tip');
+        document.body.append(tipEl);
+        const r=t.getBoundingClientRect(), w=tipEl.offsetWidth, h=tipEl.offsetHeight;
+        const left=Math.max(10,Math.min(r.left+r.width/2-w/2,innerWidth-w-10));
+        let top=r.bottom+9, up=false;
+        if(top+h>innerHeight-90){ top=r.top-h-9; up=true; }
+        tipEl.style.left=left+'px'; tipEl.style.top=top+'px';
+        tipEl.style.setProperty('--ax',Math.max(12,Math.min(w-12,r.left+r.width/2-left))+'px');
+        if(up)tipEl.classList.add('up');
+        requestAnimationFrame(()=>tipEl&&tipEl.classList.add('on'));
+        tipT=setTimeout(hide,3200);
+      }catch(_){}
+    },true);
+    window.addEventListener('scroll',hide,{passive:true,capture:true});
+  })();
+  try{ window.rmConfirm=rmConfirm; window.rmInfo=rmInfo; window.rmBanner=rmBanner; window.rmToast=toast; }catch(e){}
   function branchFilter(arr){
     let out=state.branch==='전체'?arr:arr.filter(x=>x.branch===state.branch);
     if(activeRole==='host'){
@@ -3459,14 +3678,14 @@ html,body,.app{background:var(--n-bg)!important}
 
 
   /* ✅ 항목 하나만 입금·지급 처리 */
-  function payOne(txId){
+  async function payOne(txId){
     const t=(state.transactions||[]).find(x=>x.id===txId);
     if(!t)return;
     const isIn=t.type==='income';
     const amt=Number(t.netAmount||t.amount||0);
     const nm=t.targetName||(isIn?roomName(t.targetId):staffName(t.targetId));
     const d=(t.date||'').slice(0,10).replace(/-/g,'.');
-    if(!confirm((isIn?'💰 입금 처리':'💸 지급 처리')+'\n\n'+nm+'\n'+d+'\n'+money(amt)+'\n\n이 건만 처리할까요?'))return;
+    if(!(await rmConfirm((isIn?'💰 입금 처리':'💸 지급 처리')+'\n\n'+nm+'\n'+d+'\n'+money(amt)+'\n\n이 건만 처리할까요?',{title:(isIn?'입금 처리할까요?':'지급 처리할까요?'),ok:'처리하기'})))return;
     t.paid=true;
     markEdited(t,['paid']);
     save(); render();
@@ -3510,7 +3729,7 @@ html,body,.app{background:var(--n-bg)!important}
        (묶음 버튼은 여러 달이 한꺼번에 처리돼서 불편했어요) */
     const oneBtn=(canFinance&&!t.paid&&!t.checkinOnly&&Number(t.netAmount||t.amount||0)>0)
       ? `<button data-pay-one="${t.id}" style="margin-top:4px;border:1px solid ${isIn?'#9FD9BC':'#E4C7C1'};background:#FFFFFF;color:${isIn?'#3B8360':'#9A5F55'};border-radius:8px;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap;">${isIn?'✅ 입금됨':'✅ 지급됨'}</button>` : '';
-    const amount=t.checkinOnly?`<div class="txamt"><small class="status wait">🏠 입실 셋팅</small></div>`:t.reviewOnly?(t.reviewKind==='noshow'?`<div class="txamt"><small class="status" style="background:#FDE8E4;color:#A8341B;">🚫 노쇼</small></div>`:`<div class="txamt"><small class="status" style="background:#F3E8FF;color:#6B3FA0;">🎭 리뷰용</small></div>`):isPent?`<div class="txamt" data-edit-tx="${t.id}"><small class="status book">월 정액</small></div>`:canFinance?`<div class="txamt"><b class="${t.type}" data-edit-tx="${t.id}">${isIn?'+':'-'}${money(t.netAmount||t.amount)}</b><small>${t.paid?(isIn?'입금완료':'지급완료'):(isIn?'미수금':'미지급')}</small>${oneBtn}</div>`:`<div class="txamt"><small class="status ${t.status==='done'?'done':'wait'}">${t.status==='done'?'완료':'대기'}</small></div>`;
+    const amount=t.checkinOnly?`<div class="txamt"><small class="status wait">🏠 입실 셋팅</small></div>`:t.reviewOnly?(t.reviewKind==='noshow'?`<div class="txamt"><small class="status" data-tip="손님이 오지 않은 예약이라 청소 건수와 관리비에서 빠져요." style="background:#FDE8E4;color:#A8341B;">🚫 노쇼</small></div>`:`<div class="txamt"><small class="status" data-tip="리뷰용 손님이라 이 손님이 나가는 날 청소는 0원, 청소 건수에서도 빠져요." style="background:#F3E8FF;color:#6B3FA0;">🎭 리뷰용</small></div>`):isPent?`<div class="txamt" data-edit-tx="${t.id}"><small class="status book">월 정액</small></div>`:canFinance?`<div class="txamt"><b class="${t.type}" data-edit-tx="${t.id}">${isIn?'+':'-'}${money(t.netAmount||t.amount)}</b><small>${t.paid?(isIn?'입금완료':'지급완료'):(isIn?'미수금':'미지급')}</small>${oneBtn}</div>`:`<div class="txamt"><small class="status ${t.status==='done'?'done':'wait'}">${t.status==='done'?'완료':'대기'}</small></div>`;
     const statusButton=isIn?`<button class="jobdone ${t.status==='done'?'is-done':''}" data-toggle-status="${t.id}">${t.status==='done'?'완료':'완료 처리'}</button>`:'';
     return `<div class="txrow"><div class="txico ${t.type}" data-edit-tx="${t.id}">${isIn?'＋':'−'}</div><div class="txmain" data-edit-tx="${t.id}"><b>${name}</b><small>${dateText(t.date)}</small>${detail}</div>${statusButton}${amount}${kakao}</div>`;
   }
@@ -3884,7 +4103,7 @@ html,body,.app{background:var(--n-bg)!important}
         if(cnt.e)parts.push('수정 '+cnt.e);
         if(cnt.d)parts.push('삭제 '+cnt.d);
         alertBeep(2);   // 🔔 알림음 + 진동
-        toast('✅ 자동 반영 완료 · '+parts.join(' · '));
+        try{ rmBanner('에어비앤비 예약이 바뀌었어요','바뀐 예약 '+parts.join(', ')+'건을 일정에 자동으로 반영했어요.',{btn:'보기',onBtn:function(){ try{setView('home');}catch(_){} setTimeout(function(){ const h=$('#opsAlertSlot'); if(h&&h.scrollIntoView)h.scrollIntoView({behavior:'smooth',block:'center'}); },160); }}); }catch(_){ toast('✅ 자동 반영 완료 · '+parts.join(' · ')); }   // 🔔 v22.5 배너
         /* 자동 검사는 껐습니다 — 관리 탭에서 직접 누를 때만 실행돼요 */
       }else if(!silent){
         if(failed.length)toast('⚠️ '+failed.length+'개 객실 실패 — 아래 결과를 확인하세요');
@@ -4047,7 +4266,7 @@ html,body,.app{background:var(--n-bg)!important}
     const issues=auditRecords();
     if(!issues.length){
       try{alertBeep(1);}catch(e){}
-      alert('✅ 기록 검사 완료\n\n이상한 기록이 없어요.\n모든 일정이 정상입니다.');
+      rmInfo('✅ 기록 검사 완료\n\n이상한 기록이 없어요.\n모든 일정이 정상입니다.');
       return;
     }
     const L=['🩺 기록 검사 — '+issues.length+'건 발견',''];
@@ -4061,7 +4280,7 @@ html,body,.app{background:var(--n-bg)!important}
       r.done.slice(0,15).forEach((d,i)=>M.push((i+1)+'. '+d));
       if(r.done.length>15)M.push('… 외 '+(r.done.length-15)+'건');
       M.push('','일정 탭에서 확인해주세요.');
-      alert(M.join('\n'));
+      rmInfo(M.join('\n'));
     }
   }
 
@@ -4178,7 +4397,7 @@ html,body,.app{background:var(--n-bg)!important}
     host.innerHTML=
       '<div style="background:#EFE6D4;border:1px solid #E0D3B8;border-radius:18px;overflow:hidden;margin-bottom:11px;">'+
         '<div style="display:flex;align-items:center;gap:9px;padding:12px 13px;border-bottom:1px solid rgba(138,110,56,.16);">'+
-          '<span style="font-size:17px;">🔔</span>'+
+          '<span class="rm5-bell" style="font-size:17px;">🔔</span>'+
           '<b style="flex:1;font-size:13px;color:#6B5420;">예약 변경 '+list.length+'건</b>'+
           '<button id="icalClearBadges" style="border:0;background:#FFFFFF;color:#8A6E38;border-radius:8px;padding:6px 10px;font-size:10px;font-weight:800;">모두 확인</button>'+
         '</div>'+
@@ -4201,7 +4420,7 @@ html,body,.app{background:var(--n-bg)!important}
     });
     L.push('');
     L.push('※ 각 일정을 눌러서 확인하면 🆕 표시가 사라져요');
-    alert(L.join('\n'));
+    rmInfo(L.join('\n'));
   }
 
   // 모든 변경 표시 지우기
@@ -4616,11 +4835,11 @@ html,body,.app{background:var(--n-bg)!important}
       const res=await fetch(CLOUD.DB_URL+'/shares/'+binId+'.json');
       if(!res.ok) throw new Error('HTTP '+res.status);
       const d=await res.json();
-      if(!d){ alert('❌ 이 ID에는 자료가 없어요.\n\n넣은 ID: '+binId+'\n(글자 수: '+binId.length+')\n\n※ 올바른 ID는 24글자예요. 앞뒤 공백이나 빠진 글자가 없는지 확인해주세요.'); return; }
+      if(!d){ rmInfo('❌ 이 ID에는 자료가 없어요.\n\n넣은 ID: '+binId+'\n(글자 수: '+binId.length+')\n\n※ 올바른 ID는 24글자예요. 앞뒤 공백이나 빠진 글자가 없는지 확인해주세요.'); return; }
       const rooms=d.rooms||[];
       const staff=d.staff||[];
       const transactions=d.transactions||[];
-      if(!rooms.length && !transactions.length){ alert('❌ ID는 찾았지만 안이 비어 있어요.\n\n객실 '+rooms.length+'개 / 기록 '+transactions.length+'건'); return; }
+      if(!rooms.length && !transactions.length){ rmInfo('❌ ID는 찾았지만 안이 비어 있어요.\n\n객실 '+rooms.length+'개 / 기록 '+transactions.length+'건'); return; }
       if(!confirm('클라우드에서 객실 '+rooms.length+'개, 기록 '+transactions.length+'건을 찾았어요.\n지금 데이터에 합칠까요?\n(같은 기록은 덮어쓰고, 새 기록은 추가돼요)')) return;
 
       // 기존 데이터와 병합 (id 기준, 클라우드 우선)
@@ -4861,7 +5080,7 @@ html,body,.app{background:var(--n-bg)!important}
   }
 
   // ✅ 그 직원의 그 달 미지급을 한 번에 지급 처리
-  function markStaffPaid(staffKey){
+  async function markStaffPaid(staffKey){
     const list=branchFilter(state.transactions)
       .filter(t=>t.type==='expense'&&t.status!=='cancelled'
         &&String(t.targetId||t.targetName)===String(staffKey)
@@ -4870,7 +5089,7 @@ html,body,.app{background:var(--n-bg)!important}
     const amtF=t=>Number(t.netAmount||t.amount||0);
     const sum=list.reduce((a,b)=>a+amtF(b),0);
     const st=(state.staff||[]).find(s=>String(s.id)===String(staffKey));
-    if(!confirm((st?st.name:'직원')+' 님\n'+list.length+'건 '+money(sum)+'\n\n전액 지급 처리할까요?'))return;
+    if(!(await rmConfirm((st?st.name:'직원')+' 님\n'+list.length+'건 '+money(sum)+'\n\n전액 지급 처리할까요?',{title:'지급 처리할까요?',ok:'지급 처리'})))return;
     list.forEach(t=>{t.paid=true;});
     save(); render();
     toast('✅ '+money(sum)+' 지급 처리');
@@ -5027,7 +5246,7 @@ html,body,.app{background:var(--n-bg)!important}
   }
 
   // ✅ 이 주 전액 입금 처리
-  function weekMarkPaid(){
+  async function weekMarkPaid(){
     const end=addDays(weekStart,6);
     const amt=t=>Number(t.netAmount||t.amount||0);
     const list=(state.transactions||[]).filter(t=>
@@ -5035,7 +5254,7 @@ html,body,.app{background:var(--n-bg)!important}
       String(t.targetId)===String(weekRoomId)&&(t.date||'')>=weekStart&&(t.date||'')<=end);
     if(!list.length)return toast('미입금 항목이 없어요');
     const sum=list.reduce((a,b)=>a+amt(b),0);
-    if(!confirm(weekStart.slice(5).replace('-','/')+' ~ '+end.slice(5).replace('-','/')+'\n'+list.length+'건 '+money(sum)+'\n\n전액 입금 처리할까요?'))return;
+    if(!(await rmConfirm(weekStart.slice(5).replace('-','/')+' ~ '+end.slice(5).replace('-','/')+'\n'+list.length+'건 '+money(sum)+'\n\n전액 입금 처리할까요?',{title:'입금 처리할까요?',ok:'입금 처리'})))return;
     list.forEach(t=>{t.paid=true;});
     save(); render();
     toast('✅ '+money(sum)+' 입금 처리');
@@ -5497,12 +5716,12 @@ html,body,.app{background:var(--n-bg)!important}
   // 알림 켜기
   function enableNoti(){
     if(!('Notification' in window)){
-      alert('이 브라우저는 알림을 지원하지 않아요.\n크롬으로 열어주세요.');
+      rmInfo('이 브라우저는 알림을 지원하지 않아요.\n크롬으로 열어주세요.');
       return;
     }
     Notification.requestPermission().then(function(perm){
       if(perm!=='granted'){
-        alert('알림이 거부됐어요.\n\n크롬 ⋮ → 설정 → 사이트 설정 → 알림에서\nroompacker.github.io 를 허용해주세요.');
+        rmInfo('알림이 거부됐어요.\n\n크롬 ⋮ → 설정 → 사이트 설정 → 알림에서\nroompacker.github.io 를 허용해주세요.');
         return;
       }
       const c=loadNoti(); c.on=true; saveNoti(c);
@@ -5814,7 +6033,7 @@ html,body,.app{background:var(--n-bg)!important}
     if(linkMsg)setTimeout(function(){toast(linkMsg);},dupMsg?2600:1900);   // 이어붙인 결과도 알려줌
     render();
   }
-  function deleteTxForm(){const id=$('#txEditId').value;if(!id)return;if(confirm('이 기록을 삭제할까요?')){state.transactions=state.transactions.filter(x=>x.id!==id);save();closeModal('txModal');render();toast('삭제했어요')}}
+  async function deleteTxForm(){const id=$('#txEditId').value;if(!id)return;if(await rmConfirm('지운 기록은 되돌릴 수 없어요.',{title:'이 기록을 지울까요?',ok:'지우기',danger:true})){state.transactions=state.transactions.filter(x=>x.id!==id);save();closeModal('txModal');render();toast('삭제했어요')}}
   function openRoom(id=''){const r=state.rooms.find(x=>x.id===id);$('#roomEditId').value=id;$('#roomNameInput').value=r?.name||'';$('#roomHostInput').value=r?.hostName||'';$('#roomBranchInput').value=r?.branch||(state.branch==='전체'?'영종점':state.branch);$('#roomPriceInput').value=r?.price||'';$('#roomTaxInput').value=r?.tax||'';$('#roomBaseGuests').value=r?.baseGuests||'';$('#roomExtraSetup').value=r?.extraSetup||'';$('#roomBaseSetup').value=r?.baseSetup||'';
     if($('#roomLong1N'))$('#roomLong1N').value=r?.long1N||'';
     if($('#roomLong1P'))$('#roomLong1P').value=r?.long1P||'';
@@ -5822,14 +6041,14 @@ html,body,.app{background:var(--n-bg)!important}
     if($('#roomLong2P'))$('#roomLong2P').value=r?.long2P||'';
     if($('#roomFlatPrice'))$('#roomFlatPrice').value=r?.flatPrice||'';$('#roomDoorPw').value=r?.doorPw||'';$('#roomSupplyPw').value=r?.supplyPw||'';$('#roomIcalInput').value=r?.ical||'';const drb=$('#deleteRoomBtn');if(drb)drb.style.display=id?'block':'none';const arb=$('#archiveRoomBtn');if(arb){arb.style.display=id?'block':'none';if(r&&r.archived){arb.textContent='📤 보관 해제 (메뉴에 다시 표시)';arb.style.background='#E2F4EA';arb.style.color='#4FA97D';arb.style.borderColor='#9FD9BC';}else{arb.textContent='📦 이 객실 보관 (메뉴에서 숨김)';arb.style.background='#FDF3D6';arb.style.color='#C4922E';arb.style.borderColor='#F2E3AA';}}openModal('roomModal')}
   // 객실 삭제 (길게 누르기)
-  function deleteRoom(id){
+  async function deleteRoom(id){
     const r=state.rooms.find(x=>x.id===id);
     if(!r)return;
     const txCount=state.transactions.filter(t=>t.targetId===id).length;
     let msg='"'+r.name+'" 객실을 삭제할까요?';
     if(txCount>0) msg+='\n\n⚠️ 이 객실의 기록 '+txCount+'건도 함께 삭제돼요.';
     msg+='\n\n(삭제 전 백업을 권장해요)';
-    if(!confirm(msg))return;
+    if(!(await rmConfirm(msg,{title:'객실을 지울까요?',ok:'지우기',danger:true})))return;
     state.rooms=state.rooms.filter(x=>x.id!==id);
     state.transactions=state.transactions.filter(t=>t.targetId!==id);
     closeModal('roomModal');save();render();toast('🗑️ "'+r.name+'" 삭제됐어요');
@@ -6027,20 +6246,20 @@ html,body,.app{background:var(--n-bg)!important}
     if(id)state.supplies[state.supplies.findIndex(s=>s.id===id)]=obj;else state.supplies.push(obj);
     save();closeModal('supplyModal');render();toast('비품을 저장했어요');
   }
-  function deleteSupplyForm(){
+  async function deleteSupplyForm(){
     const id=$('#supplyEditId').value;if(!id)return;
-    if(!confirm('이 비품을 삭제할까요?'))return;
+    if(!(await rmConfirm('비품 목록에서 빠지고 되돌릴 수 없어요.',{title:'이 비품을 지울까요?',ok:'지우기',danger:true})))return;
     state.supplies=(state.supplies||[]).filter(s=>s.id!==id);
     save();closeModal('supplyModal');render();toast('삭제했어요');
   }
   // 직원 삭제 (길게 누르기)
-  function deleteStaff(id){
+  async function deleteStaff(id){
     const s=state.staff.find(x=>x.id===id);
     if(!s)return;
     const txCount=state.transactions.filter(t=>t.targetId===id).length;
     let msg='"'+s.name+'" 직원을 삭제할까요?';
     if(txCount>0) msg+='\n\n⚠️ 이 직원의 기록 '+txCount+'건도 함께 삭제돼요.';
-    if(!confirm(msg))return;
+    if(!(await rmConfirm(msg,{title:'직원을 지울까요?',ok:'지우기',danger:true})))return;
     state.staff=state.staff.filter(x=>x.id!==id);
     state.transactions=state.transactions.filter(t=>t.targetId!==id);
     closeModal('staffModal');save();render();toast('🗑️ "'+s.name+'" 삭제됐어요');
@@ -6318,7 +6537,7 @@ html,body,.app{background:var(--n-bg)!important}
     const baseCount=Number($('#mfBaseCount').value||0)||prev.baseCount||50;
     const overFee=Number($('#mfOverFee').value||0)||prev.overFee||50000;
     const maxFee=Number($('#mfMaxFee').value||0)||prev.maxFee||3500000;
-    if(active&&!amount){ alert('기본 금액을 입력해주세요\n(예: 3200000)'); return; }
+    if(active&&!amount){ rmInfo('기본 금액을 입력해주세요\n(예: 3200000)'); return; }
     let start2=start;
     if(active&&!start2){
       start2=currentYM();   // 시작월을 안 넣으면 이번 달부터
@@ -6994,7 +7213,7 @@ html,body,.app{background:var(--n-bg)!important}
     if(ev.target.closest('#notiTest')){showWeekNoti(true);return;}
     const mt=ev.target.closest('[data-mg]');
     if(mt){ showMgPane(mt.dataset.mg); return; }
-    if(ev.target.closest('#mfSave')){ try{saveMFForm();}catch(e){alert('저장 오류: '+e.message);} return; }
+    if(ev.target.closest('#mfSave')){ try{saveMFForm();}catch(e){rmInfo('저장 오류: '+e.message);} return; }
     if(ev.target.closest('#incSave')){ try{saveIncentive();}catch(e){} return; }
     if(ev.target.closest('#recalcFeeBtn')){recalcFeeNow();return;}
     if(ev.target.closest('#auditBtn')){runAudit();return;}
@@ -7046,10 +7265,10 @@ html,body,.app{background:var(--n-bg)!important}
   });
   {const mfb=$('#mfSave');if(mfb)mfb.addEventListener('click',saveMFForm);}
   {const ib=$('#incSave');if(ib)ib.addEventListener('click',saveIncentive);}
-  document.addEventListener('click',function(ev){
+  document.addEventListener('click',async function(ev){
     const d=ev.target.closest('[data-del-inc]');
     if(d){
-      if(!confirm('이 인센티브 기록을 지울까요?'))return;
+      if(!(await rmConfirm('지운 기록은 되돌릴 수 없어요.',{title:'인센티브 기록을 지울까요?',ok:'지우기',danger:true})))return;
       state.transactions=state.transactions.filter(t=>t.id!==d.dataset.delInc);
       save();render();toast('삭제했어요');
     }
@@ -7159,7 +7378,7 @@ html,body,.app{background:var(--n-bg)!important}
   });$('#makeReport').addEventListener('click',makeReport);$('#copyReport').addEventListener('click',copyReport);if($('#shareReport'))$('#shareReport').addEventListener('click',shareReport);$('#exportBtn').addEventListener('click',exportData);$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>e.target.files[0]&&importData(e.target.files[0]));
   const cub=$('#cloudUploadBtn');if(cub)cub.addEventListener('click',async()=>{const p=cub.textContent;cub.disabled=true;cub.textContent='⏳ 올리는 중...';try{await cloudUpload(false);}catch(e){toast('❌ 업로드 실패: '+(e&&e.message?e.message:'알 수 없음'));}finally{cub.disabled=false;cub.textContent=p;}});
   const crb=$('#cloudRestoreBtn');if(crb)crb.addEventListener('click',()=>{cloudRestore($('#cloudRestoreId').value);});
-  $('#resetDemo').addEventListener('click',()=>{if(confirm('현재 데이터를 데모 데이터로 초기화할까요?')){state=demoState();save();scheduleMonth=currentYM();insightMonth=currentYM();selectedDate=today();setBranch('전체');toast('데모 데이터로 초기화했어요')}});
+  $('#resetDemo').addEventListener('click',async()=>{if(await rmConfirm('지금 자료가 모두 예시 자료로 바뀌어요. 먼저 백업을 받아 두세요.',{title:'데모 데이터로 초기화할까요?',ok:'초기화',danger:true})){state=demoState();save();scheduleMonth=currentYM();insightMonth=currentYM();selectedDate=today();setBranch('전체');toast('데모 데이터로 초기화했어요')}});
   $('#todayBtn').addEventListener('click',()=>{scheduleMonth=currentYM();insightMonth=currentYM();selectedDate=today();setView('home')});
   $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)}));
 
