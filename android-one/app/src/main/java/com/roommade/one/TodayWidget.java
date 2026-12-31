@@ -11,6 +11,7 @@ import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -40,10 +41,10 @@ public class TodayWidget extends AppWidgetProvider {
 
     private static final int[] ROWS = {R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5, R.id.row6};
     private static final String[] DOW = {"월", "화", "수", "목", "금", "토", "일"};
-    private static final int NAVY = 0xFF1D4468;
-    private static final int SUB = 0xFF6B7787;
-    private static final int ACCENT = 0xFFE58E33;
-    private static final int RED = 0xFFD6453D;
+    private static final int NAVY = 0xFF1E1F21;   // v23 전자잉크 잉크색
+    private static final int SUB = 0xFF5E6064;
+    private static final int ACCENT = 0xFFB84E17;
+    private static final int RED = 0xFFB83A2B;
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -150,7 +151,7 @@ public class TodayWidget extends AppWidgetProvider {
             List<JSONObject> jobs = urgentFirst(day.optJSONArray("jobs"));
             int n = jobs.size();
             int skip = day.optInt("skip", 0);
-            v.setTextViewText(R.id.count, n + "건");
+            v.setTextViewText(R.id.count, bigCount(n));
             int same = 0;
             for (JSONObject j : jobs) if (j.optBoolean("sameIn", false)) same++;
             if (same > 0) {
@@ -178,6 +179,14 @@ public class TodayWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         v.setOnClickPendingIntent(R.id.root, pi);
         return v;
+    }
+
+    /** v23 전자잉크: 큰 숫자는 가늘게, 뒤의 '건'은 작게 */
+    private static CharSequence bigCount(int n) {
+        SpannableStringBuilder b = new SpannableStringBuilder(n + "건");
+        int st = String.valueOf(n).length();
+        b.setSpan(new RelativeSizeSpan(0.4f), st, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return b;
     }
 
     private static void showRow(RemoteViews v, int i, CharSequence text) {

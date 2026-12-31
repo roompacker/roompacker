@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 📱 위젯 색 (v23 전자잉크: 점 무늬 회색 화면 · 검은 잉크 글씨 · 주황 강조) -->
 <resources>
     <color name="app_bg">#F0F3F9</color>
-    <color name="w_bg">#EDEEE7</color>
-    <color name="w_navy">#1D4468</color>
-    <color name="w_sub">#6B7787</color>
-    <color name="w_line">#D9DBD0</color>
-    <color name="w_accent">#E58E33</color>
-    <color name="w_red">#D6453D</color>
-    <color name="w_done">#8DA3BA</color>
-    <color name="w_past">#C9CDC2</color>
+    <color name="w_bg">#E2E3E1</color>
+    <color name="w_navy">#1E1F21</color>
+    <color name="w_sub">#5E6064</color>
+    <color name="w_line">#B9BAB8</color>
+    <color name="w_accent">#B84E17</color>
+    <color name="w_orange">#F27A30</color>
+    <color name="w_red">#B83A2B</color>
+    <color name="w_done">#8A8B8E</color>
+    <color name="w_past">#A9AAA7</color>
+    <color name="w_today">#EDEEEC</color>
 </resources>

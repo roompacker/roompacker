@@ -20,10 +20,11 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="이번 달 정산"
-            android:textColor="@color/w_navy"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:text="SETTLEMENT · 이번 달"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.06"
+            android:textColor="@color/w_sub"
+            android:textSize="11sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -46,9 +47,11 @@
         android:layout_height="wrap_content"
         android:maxLines="1"
         android:text="2,200,000원"
+        android:fontFamily="sans-serif-light"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.03"
         android:textColor="@color/w_navy"
-        android:textSize="26sp"
-        android:textStyle="bold" />
+        android:textSize="32sp" />
 
     <TextView
         android:layout_width="match_parent"

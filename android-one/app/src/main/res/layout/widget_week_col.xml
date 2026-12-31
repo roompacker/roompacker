@@ -18,9 +18,9 @@
         android:id="@+id/n"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-light"
         android:textColor="@color/w_navy"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:textSize="17sp" />
 
     <LinearLayout
         android:id="@+id/stack"
@@ -36,6 +36,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="3dp"
+        android:fontFamily="monospace"
         android:textColor="@color/w_sub"
         android:textSize="11sp"
         android:textStyle="bold" />
