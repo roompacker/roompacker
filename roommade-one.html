@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v23.1';
+    var APP_VER='v23.2';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u) && !window.RMBg){   // 📱 v21.9 앱이 몰래 새로 고칠 때는 확인을 건너뛰어요
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -1189,7 +1189,7 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v23.1</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v23.2</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1625,6 +1625,15 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
         <div id="txLongStayText" style="color:#6B5420;line-height:1.5;"></div>
         <button type="button" id="txUseLong" style="width:100%;margin-top:7px;border:1px solid #E0D3B8;background:#FFFFFF;color:#8A6E38;border-radius:9px;padding:8px;font-size:10.5px;font-weight:800;">이 금액으로 넣기</button>
       </div>
+    <!-- ➕ v23.2 상태에 따라 붙는 추가 요금 (청소 기록만) -->
+    <div id="txExtraBox" style="background:#F6EFE3;border:1px solid #E8DCC4;border-radius:12px;padding:10px 12px;margin-bottom:11px;">
+      <div style="font-size:10px;font-weight:800;color:#8A6E38;margin-bottom:6px;">➕ 추가 요금 <span style="font-weight:600;color:var(--muted);">· 상태에 따라 (없으면 비워 두세요)</span></div>
+      <div class="twocol">
+        <div class="field" style="margin-bottom:0;"><label>추가 금액</label><input type="number" id="txExtraFee" inputmode="numeric" placeholder="예: 10000" /></div>
+        <div class="field" style="margin-bottom:0;"><label>이유</label><input type="text" id="txExtraWhy" placeholder="예: 오염 심함" /></div>
+      </div>
+      <div id="txExtraSum" style="font-size:10.5px;color:#6B5420;margin-top:6px;font-weight:700;"></div>
+    </div>
     <div class="field"><label>귀속월</label><input type="month" id="txBillingInput" /></div>
 
     <!-- 청소 스케줄 정보 (수입일 때만) -->
@@ -1742,12 +1751,16 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
         <div class="field"><label>2단계 · 몇 박부터</label><input type="number" id="roomLong2N" placeholder="예: 16" /></div>
         <div class="field"><label>2단계 요금</label><input type="number" id="roomLong2P" placeholder="예: 55000" /></div>
       </div>
+      <div class="twocol">
+        <div class="field"><label>3단계 · 몇 박부터</label><input type="number" id="roomLong3N" placeholder="예: 16" /></div>
+        <div class="field"><label>3단계 요금</label><input type="number" id="roomLong3P" placeholder="예: 55000" /></div>
+      </div>
       <div class="field" style="margin-bottom:0;">
         <label>📌 단기임대 고정 요금 (박수 상관없이)</label>
         <input type="number" id="roomFlatPrice" placeholder="예: 100000 · 비워두면 사용 안 함" />
       </div>
       <div style="font-size:10px;color:#8A6E38;margin-top:7px;line-height:1.6;">
-        예) 1807호 : 4박부터 35,000 / 16박부터 55,000<br>
+        예) 1807호 : 기본 25,000 · 4박부터 35,000 · 11박부터 45,000 · 16박부터 55,000<br>
         예) 1419호 : 단기임대 고정 100,000
       </div>
     </div>
@@ -3454,8 +3467,8 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
   /* ═══════════ 🏷 장박 요금 자동 계산 ═══════════
      객실마다 조건이 달라서 객실 설정값을 그대로 씁니다.
 
-       1807호 : 4~15박 35,000 / 16박~ 55,000
-       1710호 : 4박~ 55,000
+       1807호 : 1~3박 25,000 / 4~10박 35,000 / 11~15박 45,000 / 16박~ 55,000  (v23.2 3단계)
+       1710호 : 1~3박 25,000 / 4박~ 55,000
        1419호 : 단기임대 고정 100,000
        용현동 : 단기임대 고정 75,000
 
@@ -3471,9 +3484,11 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     var n=Number(nights||0);
     if(!n)return null;
 
-    // ② 2단계부터 (박수가 더 큰 쪽을 먼저 확인)
+    // ② 3단계 → 2단계 순서로 (박수가 더 큰 쪽을 먼저 확인)
+    var n3=Number(room.long3N||0), p3=Number(room.long3P||0);
+    if(n3>0 && p3>0 && n>=n3)return {price:p3, why:n3+'박 이상'};
     var n2=Number(room.long2N||0), p2=Number(room.long2P||0);
-    if(n2>0 && p2>0 && n>=n2)return {price:p2, why:n2+'박 이상'};
+    if(n2>0 && p2>0 && n>=n2)return {price:p2, why:n2+'박 이상'+(n3>n2?' ('+n2+'~'+(n3-1)+'박)':'')};
 
     // ③ 1단계
     var n1=Number(room.long1N||0), p1=Number(room.long1P||0);
@@ -5904,12 +5919,12 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     txType=type;$('#txEditId').value=editId;$('#txDateInput').value=date;$('#txBillingInput').value=ym(date);$('#txMemoInput').value='';$('#txPaidInput').checked=false;$('#txStatusInput').value='booked';$('#deleteTx').style.display=editId?'block':'none';
     // 청소 스케줄 필드 초기화
     ['txOutNights','txOutGuests','txOutTime','txOutSupplies','txInNights','txInGuests','txInTime','txInSupplies','txInDate'].forEach(function(fid){ var el=$('#'+fid); if(el) el.value=''; });
-    const prefBranch=state.branch==='전체'?'영종점':state.branch;$('#txBranchInput').value=prefBranch;$('#txAmountInput').value='';
+    const prefBranch=state.branch==='전체'?'영종점':state.branch;$('#txBranchInput').value=prefBranch;$('#txAmountInput').value='';if($('#txExtraFee'))$('#txExtraFee').value='';if($('#txExtraWhy'))$('#txExtraWhy').value='';
     txStaffSel=[];   // 새로 열 때는 담당자 선택 초기화 (수정이면 아래에서 다시 채움)
     if($('#txReviewOnly'))$('#txReviewOnly').checked=false;
     if($('#txNoShow'))$('#txNoShow').checked=false;
     if($('#txReviewNextInfo'))$('#txReviewNextInfo').style.display='none';
-    if(editId){const t=state.transactions.find(x=>x.id===editId);if(t){txType=t.type;$('#txDateInput').value=t.date;$('#txBillingInput').value=t.billingMonth||ym(t.date);$('#txBranchInput').value=t.branch;$('#txAmountInput').value=t.amount;$('#txMemoInput').value=t.memo||'';$('#txPaidInput').checked=!!t.paid;$('#txStatusInput').value=t.status||'done';
+    if(editId){const t=state.transactions.find(x=>x.id===editId);if(t){txType=t.type;$('#txDateInput').value=t.date;$('#txBillingInput').value=t.billingMonth||ym(t.date);$('#txBranchInput').value=t.branch;$('#txAmountInput').value=Number(t.amount||0)-Number(t.extraFee||0);if($('#txExtraFee'))$('#txExtraFee').value=t.extraFee||'';if($('#txExtraWhy'))$('#txExtraWhy').value=t.extraWhy||'';$('#txMemoInput').value=t.memo||'';$('#txPaidInput').checked=!!t.paid;$('#txStatusInput').value=t.status||'done';
       $('#txOutNights').value=t.outNights||t.nights||'';$('#txOutGuests').value=t.outGuests||t.guests||'';$('#txOutTime').value=t.outTime||'';$('#txOutSupplies').value=t.outSupplies||'';
       $('#txInNights').value=t.inNights||'';$('#txInGuests').value=t.inGuests||'';$('#txInTime').value=t.inTime||'';$('#txInSupplies').value=t.inSupplies||'';if($('#txInDate'))$('#txInDate').value=t.inDate||'';
       txStaffSel=Array.isArray(t.assignedStaffIds)?t.assignedStaffIds.map(String):[];
@@ -5922,6 +5937,7 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
   function updateTxType(){
     $$('.typebtn').forEach(b=>b.classList.toggle('active',b.dataset.type===txType));$('#txTargetLabel').textContent=txType==='income'?'객실':'직원';$('#txPaidText').textContent=txType==='income'?'입금 완료':'지급 완료';$('#txModalTitle').textContent=txType==='income'?'청소 수입 등록':'직원 지출 등록';
     var schedBox=$('#txScheduleBox'); if(schedBox) schedBox.style.display = txType==='income' ? 'block' : 'none';
+    var exBox=$('#txExtraBox'); if(exBox) exBox.style.display = txType==='income' ? 'block' : 'none';
     try{ renderTxStaffPicks(); }catch(e){ console.error('staffPicks',e); }
     try{ updateAutoPrep(); }catch(e){}
     try{ updatePrevPrep(); }catch(e){}
@@ -6239,7 +6255,7 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
   }
 
   function saveTxForm(){
-    const id=$('#txEditId').value,date=$('#txDateInput').value,branch=$('#txBranchInput').value,targetId=$('#txTargetInput').value,amount=Number($('#txAmountInput').value),memo=$('#txMemoInput').value.trim(),billingMonth=$('#txBillingInput').value||ym(date),paid=$('#txPaidInput').checked,status=$('#txStatusInput').value;
+    const id=$('#txEditId').value,date=$('#txDateInput').value,branch=$('#txBranchInput').value,targetId=$('#txTargetInput').value,extraFee=(txType==='income'&&$('#txExtraFee'))?Math.max(0,Number($('#txExtraFee').value||0)):0,extraWhy=(extraFee&&$('#txExtraWhy'))?$('#txExtraWhy').value.trim():'',amount=Number($('#txAmountInput').value)+extraFee,memo=$('#txMemoInput').value.trim(),billingMonth=$('#txBillingInput').value||ym(date),paid=$('#txPaidInput').checked,status=$('#txStatusInput').value;
     if(!date||!targetId)return toast('날짜와 대상을 확인해주세요');const target=(txType==='income'?state.rooms:state.staff).find(x=>x.id===targetId);if(!target)return toast('대상을 찾을 수 없어요');const taxRate=Number(target.tax||0),taxAmount=Math.round(amount*taxRate/100);
     const sched = txType==='income' ? (function(){
       const o={
@@ -6253,7 +6269,7 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
       if(!hasIn)o.inTime='';
       return o;
     })() : {};
-    const obj={id:id||uid('tx'),date,billingMonth,type:txType,targetId,targetName:target.name,branch,amount,taxRate,taxAmount,netAmount:amount-taxAmount,paid,memo,status,createdAt:Date.now(),...sched};
+    const obj={id:id||uid('tx'),date,billingMonth,type:txType,targetId,targetName:target.name,branch,amount,taxRate,taxAmount,netAmount:amount-taxAmount,paid,memo,status,createdAt:Date.now(),extraFee,extraWhy,...sched};
     // 👤 담당 직원 저장 (번호와 이름 둘 다 — 카톡 보고에서 바로 쓰도록)
     if(txType==='income'){
       obj.assignedStaffIds=txStaffSel.slice();
@@ -6410,6 +6426,8 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     if($('#roomLong1P'))$('#roomLong1P').value=r?.long1P||'';
     if($('#roomLong2N'))$('#roomLong2N').value=r?.long2N||'';
     if($('#roomLong2P'))$('#roomLong2P').value=r?.long2P||'';
+    if($('#roomLong3N'))$('#roomLong3N').value=r?.long3N||'';
+    if($('#roomLong3P'))$('#roomLong3P').value=r?.long3P||'';
     if($('#roomFlatPrice'))$('#roomFlatPrice').value=r?.flatPrice||'';$('#roomDoorPw').value=r?.doorPw||'';$('#roomSupplyPw').value=r?.supplyPw||'';$('#roomIcalInput').value=r?.ical||'';const drb=$('#deleteRoomBtn');if(drb)drb.style.display=id?'block':'none';const arb=$('#archiveRoomBtn');if(arb){arb.style.display=id?'block':'none';if(r&&r.archived){arb.textContent='📤 보관 해제 (메뉴에 다시 표시)';arb.style.background='#E2F4EA';arb.style.color='#4FA97D';arb.style.borderColor='#9FD9BC';}else{arb.textContent='📦 이 객실 보관 (메뉴에서 숨김)';arb.style.background='#FDF3D6';arb.style.color='#C4922E';arb.style.borderColor='#F2E3AA';}}openModal('roomModal')}
   // 객실 삭제 (길게 누르기)
   async function deleteRoom(id){
@@ -6427,7 +6445,8 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
   function saveRoomForm(){const id=$('#roomEditId').value,name=$('#roomNameInput').value.trim(),hostName=$('#roomHostInput').value.trim(),branch=$('#roomBranchInput').value,price=Number($('#roomPriceInput').value),tax=Number($('#roomTaxInput').value||0),baseGuests=Number($('#roomBaseGuests').value||0),extraSetup=$('#roomExtraSetup').value.trim(),baseSetup=$('#roomBaseSetup').value.trim(),
       long1N=Number($('#roomLong1N')?.value||0),long1P=Number($('#roomLong1P')?.value||0),
       long2N=Number($('#roomLong2N')?.value||0),long2P=Number($('#roomLong2P')?.value||0),
-      flatPrice=Number($('#roomFlatPrice')?.value||0),doorPw=$('#roomDoorPw').value.trim(),supplyPw=$('#roomSupplyPw').value.trim(),ical=$('#roomIcalInput').value.trim();if(!name||!price)return toast('객실명과 기본 청소비를 입력해주세요');const prev=state.rooms.find(x=>x.id===id)||{};const obj={...prev,id:id||uid('room'),name,hostName,branch,price,tax,baseGuests,extraSetup,baseSetup,long1N,long1P,long2N,long2P,flatPrice,doorPw,supplyPw,ical};if(id)state.rooms[state.rooms.findIndex(x=>x.id===id)]=obj;else state.rooms.push(obj);save();closeModal('roomModal');render();toast('객실을 저장했어요')}
+      long3N=Number($('#roomLong3N')?.value||0),long3P=Number($('#roomLong3P')?.value||0),
+      flatPrice=Number($('#roomFlatPrice')?.value||0),doorPw=$('#roomDoorPw').value.trim(),supplyPw=$('#roomSupplyPw').value.trim(),ical=$('#roomIcalInput').value.trim();if(!name||!price)return toast('객실명과 기본 청소비를 입력해주세요');const prev=state.rooms.find(x=>x.id===id)||{};const obj={...prev,id:id||uid('room'),name,hostName,branch,price,tax,baseGuests,extraSetup,baseSetup,long1N,long1P,long2N,long2P,long3N,long3P,flatPrice,doorPw,supplyPw,ical};if(id)state.rooms[state.rooms.findIndex(x=>x.id===id)]=obj;else state.rooms.push(obj);save();closeModal('roomModal');render();toast('객실을 저장했어요')}
 
   // ── 비품 ──
   let supplyReceiptData='';
@@ -7282,7 +7301,9 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     lines.push('','── 위탁관리비 ──');
     feeItems.forEach(t=>lines.push(`${dateText(t.date)}  ${money(t.netAmount||t.amount)}${t.memo?'  '+t.memo:''}${!t.paid?'  (미수금)':''}`));
   }
-  lines.push('',`${isPentAll?'총 정산액':'청소 '+items.length+'건'+(feeItems.length?' + 관리비 '+feeItems.length+'건':'')}  ${money(total)}`,`${reportMode==='room'?'입금':'지급'} 완료  ${money(paid)}`,`${reportMode==='room'?'미수금':'미지급'}  ${money(pending)}`,'──────────────');$('#reportBox').textContent=lines.join('\n');$('#reportBox').style.display='block';$('#copyReport').style.display='block'}
+  lines.push('',`${isPentAll?'총 정산액':'청소 '+items.length+'건'+(feeItems.length?' + 관리비 '+feeItems.length+'건':'')}  ${money(total)}`,`${reportMode==='room'?'입금':'지급'} 완료  ${money(paid)}`,`${reportMode==='room'?'미수금':'미지급'}  ${money(pending)}`,'──────────────');$('#reportBox').textContent=lines.join('\n');$('#reportBox').style.display='block';$('#copyReport').style.display='block';
+  if(reportMode==='room'&&entity)prepareRoomPhoto(month, entity, items);   // 🖼 v23.2 일반 객실 사진 보고서
+  }
 
   /* ═══════════════════════════════════════════════
      🏙️ v21.2 펜트하우스 월간 보고서 — 예전 펜트 앱과 같은 내용·모양
@@ -7484,6 +7505,23 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     return cv;
   }
   function ppBlob(cv){return new Promise(res=>{try{cv.toBlob(b=>res(b),'image/png');}catch(e){res(null);}});}
+  /* 그린 사진 2장을 미리보기에 보여 주고 보내기 버튼을 켜요 (펜트·일반 객실 공통) */
+  async function ppFinish(cvs, tag, caption){
+    const box=$('#photoReportPrev'), btn=$('#photoReport');
+    const blobs=await Promise.all(cvs.map(ppBlob));
+    if(blobs.some(b=>!b))throw new Error('사진 만들기 실패');
+    const names=[tag+'-요약.png',tag+'-내역.png'];
+    _pentPhoto={blobs,names,caption,urls:cvs.map(c=>c.toDataURL('image/png'))};
+    if(box){
+      box.innerHTML='<div style="font-size:11px;font-weight:800;margin-bottom:6px">🖼 사진 보고서 미리보기 (누르면 크게)</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+        +_pentPhoto.urls.map((u,i)=>'<img data-pp="'+i+'" src="'+u+'" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line,#DDD);background:#fff;cursor:zoom-in">').join('')+'</div>';
+      box.style.display='block';
+      box.querySelectorAll('img[data-pp]').forEach(im=>im.addEventListener('click',()=>{
+        const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;overflow:auto;padding:12px';
+        const big=new Image();big.src=im.src;big.style.cssText='width:100%;max-width:720px;display:block;margin:0 auto';o.appendChild(big);o.addEventListener('click',()=>o.remove());document.body.appendChild(o);}));
+    }
+    if(btn)btn.style.display='block';
+  }
   async function preparePentPhoto(month, room){
     const box=$('#photoReportPrev'), btn=$('#photoReport');
     _pentPhoto=null; if(btn)btn.style.display='none'; if(box){box.style.display='none';box.innerHTML='';}
@@ -7491,21 +7529,148 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
       try{ if(document.fonts&&document.fonts.load)await Promise.all([400,500,700,900].map(w=>document.fonts.load(w+' 30px '+PP_F,'가나다1'))); }catch(e){}
       const d=pentPhotoData(month, room);
       const cvs=[drawPentSummary(d),drawPentDetail(d)];
-      const blobs=await Promise.all(cvs.map(ppBlob));
-      if(blobs.some(b=>!b))throw new Error('사진 만들기 실패');
-      const tag=d.mKey+(room?'-'+ppNo(room.name):'');
-      const names=['펜트보고서-'+tag+'-요약.png','펜트보고서-'+tag+'-내역.png'];
-      _pentPhoto={blobs,names,caption:pentPhotoCaption(d),urls:cvs.map(c=>c.toDataURL('image/png'))};
-      if(box){
-        box.innerHTML='<div style="font-size:11px;font-weight:800;margin-bottom:6px">🖼 사진 보고서 미리보기 (누르면 크게)</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
-          +_pentPhoto.urls.map((u,i)=>'<img data-pp="'+i+'" src="'+u+'" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line,#DDD);background:#fff;cursor:zoom-in">').join('')+'</div>';
-        box.style.display='block';
-        box.querySelectorAll('img[data-pp]').forEach(im=>im.addEventListener('click',()=>{
-          const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;overflow:auto;padding:12px';
-          const big=new Image();big.src=im.src;big.style.cssText='width:100%;max-width:720px;display:block;margin:0 auto';o.appendChild(big);o.addEventListener('click',()=>o.remove());document.body.appendChild(o);}));
-      }
-      if(btn)btn.style.display='block';
+      await ppFinish(cvs,'펜트보고서-'+d.mKey+(room?'-'+ppNo(room.name):''),pentPhotoCaption(d));
     }catch(e){ console.error('pent photo',e); }
+  }
+  /* ═══════════════════════════════════════════════
+     🖼 v23.2 일반 객실 사진 보고서 (1807·1710·1419·용현동 등)
+     · 객실 정산 보고서를 만들면 사진 2장(요약 / 상세 내역)을 미리 그려요
+     · 금액은 적어 둔 기록 그대로 써요 (청소비 + 추가 요금, 세금이 있으면 뺀 금액)
+     · 보내기 버튼은 펜트 사진 보고서와 같아요 (sharePentPhoto)
+     ═══════════════════════════════════════════════ */
+  function rpTiers(room){
+    const flat=Number(room.flatPrice||0);
+    if(flat>0)return [{a:1,b:null,p:flat,label:'고정 (박수 상관없이)'}];
+    const st=[[1,Number(room.price||0)]];
+    [[room.long1N,room.long1P],[room.long2N,room.long2P],[room.long3N,room.long3P]].forEach(([n,p])=>{n=Number(n||0);p=Number(p||0);if(n>1&&p>0)st.push([n,p]);});
+    st.sort((x,y)=>x[0]-y[0]);
+    return st.map((s,i)=>{const b=st[i+1]?st[i+1][0]-1:null;return {a:s[0],b,p:s[1],label:b===null?s[0]+'박~':(s[0]===b?s[0]+'박':s[0]+'~'+b+'박')};}).filter(t=>t.b===null||t.b>=t.a);
+  }
+  function rpTierText(room){return rpTiers(room).map(t=>t.label+' '+money(t.p)).join(' · ');}
+  function rpRow(t){
+    const extra=Number(t.extraFee||0), amt=Number(t.amount||0);
+    const base=amt-extra;
+    const net=Number(t.netAmount!=null?t.netAmount:amt);
+    return {t,d:ppDay(t),n:Number(t.outNights)||0,g:Number(t.outGuests)||0,base,extra,why:t.extraWhy||'',amt,tax:Number(t.taxAmount||0),net,paid:!!t.paid,done:t.status==='done'};
+  }
+  function roomPhotoData(month, room, items){
+    const Y=Number(month.slice(0,4)), M=Number(month.slice(5,7)), last=new Date(Y,M,0).getDate();
+    const rows=(items||[]).filter(t=>!t.autoFee).map(rpRow);
+    const S=k=>rows.reduce((s,r)=>s+r[k],0);
+    return {kind:'room',mKey:month,Y,M,last,room,rows,tiers:rpTiers(room),
+      c:rows.length,n:S('n'),g:S('g'),base:S('base'),extra:S('extra'),amt:S('amt'),tax:S('tax'),net:S('net'),
+      paidSum:rows.filter(r=>r.paid).reduce((s,r)=>s+r.net,0), ng:rows.some(r=>r.n||r.g), nx:rows.filter(r=>r.extra).length};
+  }
+  function roomPhotoCaption(d){
+    const nm=roomTitleOf(d.room.name)||d.room.name;
+    const L=['🧹 '+nm+' '+d.M+'월 청소 정산'];
+    L.push('• 청소 '+d.c+'건'+(d.ng?' · 숙박 '+d.n+'박 · 손님 '+d.g+'명':''));
+    L.push('• 청소비 합계 '+money(d.net)+(d.extra?' (추가 요금 '+money(d.extra)+' 포함)':'')+(d.tax?' · 세금 '+money(d.tax)+' 뺀 금액':''));
+    L.push('• 입금 완료 '+money(d.paidSum)+' · 미수금 '+money(d.net-d.paidSum));
+    L.push('자세한 표는 사진으로 보내 드려요.','ROOMMADE 드림 🌿');
+    return L.join('\n');
+  }
+  function drawRoomSummary(d){
+    const W=1080,NAVY='#1F3A57',INK='#1E2D3D',SOFT='#6B7782',LINE='#DDD8C7',ACC='#E3B33B',SUN='#B5523B',GRN='#4F8A5B',ORG='#D9822B';
+    const [cv,cx]=ppCtx(4200);
+    cx.fillStyle='#F6F4EC';cx.fillRect(0,0,W,4200);cx.fillStyle=NAVY;cx.fillRect(0,0,W,250);
+    const nm=roomTitleOf(d.room.name)||d.room.name;
+    ppT(cx,'ROOMMADE',W-60,70,26,700,'#C9D6E3','right');
+    ppT(cx,ppNo(d.room.name)+(/\d/.test(ppNo(d.room.name))?'호':'')+' '+d.M+'월 청소 정산',60,135,54,900,'#fff');
+    ppT(cx,nm+' · '+d.Y+'. '+d.M+'. 1 ~ '+d.M+'. '+d.last,60,192,28,400,'#C9D6E3');
+    const man=v=>(v%10000===0&&v>=10000)?(v/10000).toLocaleString('ko-KR')+'만원':money(v);
+    const K=[[d.c+'건','청소'],[d.ng?d.n+'박':'-','숙박'],[man(d.net),'청소비 합계'],[man(d.net-d.paidSum),'미수금']];
+    const kw=(W-120-60)/4;
+    K.forEach((k,i)=>{const x=60+i*(kw+20);ppRR(cx,x,290,kw,170,22,'#fff');ppT(cx,k[0],x+kw/2,385,i>=2?(String(k[0]).length>7?34:42):54,900,i===3&&(d.net-d.paidSum)>0?ORG:(i===2?NAVY:INK),'center');ppT(cx,k[1],x+kw/2,432,26,500,SOFT,'center');});
+    /* 요금 기준 (길면 여러 줄) */
+    const parts=d.tiers.map(t=>t.label+' '+money(t.p)).concat(d.nx?['상태에 따라 추가 있음']:[]);
+    cx.font='500 25px '+PP_F; const tl=[]; let cur='';
+    parts.forEach(pt=>{const nx=cur?cur+' · '+pt:pt; if(cur&&cx.measureText(nx).width>W-180){tl.push(cur);cur=pt;}else cur=nx;}); if(cur)tl.push(cur);
+    const bh=80+tl.length*38;
+    ppRR(cx,60,490,W-120,bh,22,'#fff');
+    ppT(cx,'요금 기준',90,545,28,900);
+    tl.forEach((l,i)=>ppT(cx,l,90,590+i*38,25,500,SOFT));
+    let y=490+bh+80;
+    /* 요금 구간별 */
+    ppT(cx,'요금 구간별 청소',60,y,34,900);
+    const buckets=d.tiers.map(t=>({label:t.label,p:t.p,c:0,s:0}));
+    const nob={label:'박수 없음',p:0,c:0,s:0};
+    d.rows.forEach(r=>{let b=null;if(d.tiers.length===1&&d.tiers[0].b===null&&Number(d.room.flatPrice||0)>0)b=buckets[0];
+      else if(r.n){const i=d.tiers.findIndex(t=>r.n>=t.a&&(t.b===null||r.n<=t.b));b=buckets[i>=0?i:0];}
+      else b=nob; b.c++;b.s+=r.base;});
+    const bl=buckets.concat(nob.c?[nob]:[]);
+    const bmax=Math.max(1,...bl.map(b=>b.c));
+    bl.forEach((b,i)=>{const by=y+30+i*70;ppT(cx,b.label,60,by+40,28,700);if(b.p)ppT(cx,money(b.p),60,by+66,20,500,SOFT);
+      ppRR(cx,330,by+14,420*b.c/bmax,36,10,NAVY);ppT(cx,b.c+'건',830,by+42,30,900,INK,'right');ppT(cx,money(b.s),W-60,by+42,26,500,SOFT,'right');});
+    y+=30+bl.length*70+20;
+    /* 금액 정리 */
+    y+=40;ppT(cx,'금액 정리',60,y,34,900);
+    const L=[['기본 청소비',money(d.base)]];
+    if(d.extra)L.push(['추가 요금 ('+d.nx+'건)','+'+money(d.extra)]);
+    if(d.tax)L.push(['세금','−'+money(d.tax)]);
+    L.push(['청소비 합계',money(d.net)],['입금 완료',money(d.paidSum)],['미수금',money(d.net-d.paidSum)]);
+    L.forEach((l,i)=>{const ly=y+30+i*58;const strong=l[0]==='청소비 합계'||l[0]==='미수금';
+      if(l[0]==='청소비 합계'){cx.fillStyle=LINE;cx.fillRect(60,ly+4,W-120,2);}
+      ppT(cx,l[0],60,ly+44,28,strong?900:500,INK);ppT(cx,l[1],W-60,ly+44,30,strong?900:600,l[0]==='미수금'&&(d.net-d.paidSum)>0?ORG:(strong?NAVY:INK),'right');});
+    y+=30+L.length*58+20;
+    /* 주별 */
+    if(d.rows.length){
+      y+=50;ppT(cx,'주별 청소',60,y,34,900);
+      const wk=[];for(let a=1;a<=d.last;a+=7)wk.push({a,b:Math.min(a+6,d.last),c:0});
+      d.rows.forEach(r=>{wk[Math.min(Math.floor((r.d-1)/7),wk.length-1)].c++;});
+      const mx=Math.max(1,...wk.map(w=>w.c)), top=wk.findIndex(w=>w.c===mx);
+      wk.forEach((w,i)=>{const wy=y+30+i*64;ppT(cx,(i+1)+'주',60,wy+38,28,700);ppT(cx,d.M+'/'+w.a+'~'+w.b,130,wy+38,24,400,SOFT);
+        ppRR(cx,320,wy+12,560*w.c/mx,36,10,i===top?ACC:NAVY);ppT(cx,w.c+'건',W-60,wy+40,30,900,INK,'right');});
+      y+=30+wk.length*64;
+    }
+    /* 달력 */
+    y+=90;ppT(cx,'날짜별 청소 (초록 = 입금, 주황 = 미수금)',60,y,32,900);
+    const gw=(W-120)/7,ch=100,gy=y+30,off=new Date(d.Y,d.M-1,1).getDay(),rws=Math.ceil((off+d.last)/7);
+    for(let i=0;i<7;i++)ppT(cx,PP_WD[i],60+gw*i+gw/2,gy+30,24,700,i===0?SUN:SOFT,'center');
+    for(let dd=1;dd<=d.last;dd++){const p=off+dd-1,c=p%7,r=Math.floor(p/7),x=60+c*gw,cy2=gy+48+r*ch;
+      ppRR(cx,x+4,cy2+4,gw-8,ch-8,14,'#fff');ppT(cx,dd,x+16,cy2+34,22,700,c===0?SUN:SOFT);
+      d.rows.filter(rw=>rw.d===dd).slice(0,3).forEach((rw,k)=>{cx.beginPath();cx.arc(x+24+k*36,cy2+66,12,0,7);cx.globalAlpha=rw.done?1:.45;cx.fillStyle=rw.paid?GRN:ORG;cx.fill();cx.globalAlpha=1;});}
+    const H=gy+48+rws*ch+60+110;
+    cx.fillStyle=NAVY;cx.fillRect(0,H-110,W,110);ppT(cx,'ROOMMADE 드림',W/2,H-45,30,700,'#fff','center');
+    return ppCrop(cv,H);
+  }
+  function drawRoomDetail(d){
+    const W=1080,NAVY='#1F3A57',INK='#1E2D3D',SOFT='#6B7782',LINE='#DDD8C7',SUN='#B5523B',GRN='#4F8A5B',ORG='#D9822B';
+    const rows=d.rows.slice().sort((a,b)=>(a.t.date||'').localeCompare(b.t.date||''));
+    const hs=rows.map(r=>r.why?76:48), body=hs.reduce((s,h)=>s+h,0);
+    const nT=1+(d.tax?1:0)+1, H=240+Math.max(48,body)+20+nT*46+40+110, [cv,cx]=ppCtx(H);
+    cx.fillStyle='#F6F4EC';cx.fillRect(0,0,W,H);cx.fillStyle=NAVY;cx.fillRect(0,0,W,170);
+    ppT(cx,'ROOMMADE',W-60,60,24,700,'#C9D6E3','right');
+    ppT(cx,(roomTitleOf(d.room.name)||d.room.name)+' '+d.M+'월 상세 내역',60,105,40,900,'#fff');
+    ppT(cx,'총 '+d.c+'건 · 청소비 합계 '+money(d.net)+(d.extra?' (추가 '+money(d.extra)+' 포함)':''),60,148,24,400,'#C9D6E3');
+    const hy=220;[[60,'날짜','left'],[330,'박/인원','left'],[640,'청소비','right'],[800,'추가','right'],[W-60,'입금','right']].forEach(c=>ppT(cx,c[1],c[0],hy,24,700,SOFT,c[2]));
+    cx.fillStyle=LINE;cx.fillRect(60,hy+14,W-120,2);
+    if(!rows.length)ppT(cx,'이 달 청소 내역이 없습니다.',W/2,hy+70,26,500,SOFT,'center');
+    let ry=hy+20;
+    rows.forEach((r,i)=>{const h=hs[i];if(i%2===0)ppRR(cx,60,ry+2,W-120,h-2,0,'#EEEADD');
+      const wd=ppWd(r.d,d.Y,d.M);
+      ppT(cx,Number(String(r.t.date).slice(5,7))+'/'+r.d+' ('+PP_WD[wd]+')'+(r.done?'':' 예정'),72,ry+32,25,500,wd===0?SUN:INK);
+      ppT(cx,(r.n?r.n+'박':'-')+(r.g?' / '+r.g+'명':''),330,ry+32,25,500,INK);
+      ppT(cx,money(r.base),640,ry+32,25,600,INK,'right');
+      ppT(cx,r.extra?'+'+money(r.extra):'-',800,ry+32,25,r.extra?700:400,r.extra?ORG:SOFT,'right');
+      ppT(cx,r.paid?'완료':'미수',W-60,ry+32,23,700,r.paid?GRN:ORG,'right');
+      if(r.why){let w='└ 추가 이유: '+r.why;cx.font='500 21px '+PP_F;while(cx.measureText(w).width>W-260&&w.length>8)w=w.slice(0,-2);ppT(cx,w,92,ry+64,21,500,SOFT);}
+      ry+=h;});
+    cx.fillStyle=LINE;cx.fillRect(60,ry+6,W-120,2);
+    const T=[['합계 (세금 전)',money(d.amt)]];if(d.tax)T.push(['세금','−'+money(d.tax)]);T.push(['청소비 합계',money(d.net)]);
+    T.forEach((l,i)=>{ppT(cx,l[0],72,ry+50+i*46,26,i===T.length-1?900:500,INK);ppT(cx,l[1],W-60,ry+50+i*46,28,i===T.length-1?900:600,i===T.length-1?NAVY:INK,'right');});
+    cx.fillStyle=NAVY;cx.fillRect(0,H-110,W,110);ppT(cx,'ROOMMADE 드림',W/2,H-45,28,700,'#fff','center');
+    return cv;
+  }
+  async function prepareRoomPhoto(month, room, items){
+    const box=$('#photoReportPrev'), btn=$('#photoReport');
+    _pentPhoto=null; if(btn)btn.style.display='none'; if(box){box.style.display='none';box.innerHTML='';}
+    try{
+      try{ if(document.fonts&&document.fonts.load)await Promise.all([400,500,700,900].map(w=>document.fonts.load(w+' 30px '+PP_F,'가나다1'))); }catch(e){}
+      const d=roomPhotoData(month, room, items);
+      const cvs=[drawRoomSummary(d),drawRoomDetail(d)];
+      await ppFinish(cvs, '정산보고서-'+month+'-'+ppNo(room.name), roomPhotoCaption(d));
+    }catch(e){ console.error('room photo',e); }
   }
   function ppCopy(t){try{return navigator.clipboard.writeText(t).then(()=>true,()=>false);}catch(e){return Promise.resolve(false);}}
   async function sharePentPhoto(){
@@ -7852,10 +8017,38 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
   // 💰 급여 자동계산 이벤트
   const tti=$('#txTargetInput');if(tti)tti.addEventListener('change',()=>{const r=$('#payRateInput');if(r)r.value='';updatePayCalc();});
   ['#payQtyInput','#payRateInput'].forEach(s=>{const el=$(s);if(el)el.addEventListener('input',calcPay);});
+  // ➕ v23.2 추가 요금 합계 안내
+  {const exSum=function(){const o=$('#txExtraSum');if(!o)return;const b=Number(($('#txAmountInput')||{}).value||0),x=Number(($('#txExtraFee')||{}).value||0);o.textContent=x>0?'저장하면 금액 '+money(b)+' + 추가 '+money(x)+' = '+money(b+x)+'으로 적혀요':'';};
+   ['#txAmountInput','#txExtraFee'].forEach(s=>{const el=$(s);if(el){el.addEventListener('input',exSum);el.addEventListener('change',exSum);}});
+   window.__rmExSum=exSum;}
   // 🏷 장박 요금 자동 안내
   ['#txOutNights','#txTargetInput','#txAmountInput'].forEach(s=>{
     const el=$(s); if(el){el.addEventListener('input',updateLongStay);el.addEventListener('change',updateLongStay);}
   });
+  /* 💰 v23.2 롤리님이 알려 주신 객실 요금으로 한 번만 맞춰요 (2026-12-31)
+     1807호 1~3박 25,000 · 4~10박 35,000 · 11~15박 45,000 · 16박~ 55,000
+     1710호 1~3박 25,000 · 4박~ 55,000 / 1419호 기본 100,000 / 용현동 단기임대 75,000
+     (1710·1419는 상태에 따라 청소 기록의 '추가 요금' 칸에 더 적어요) */
+  setTimeout(function(){
+    try{
+      const KEY='roommade-요금맞춤-v232';
+      if(localStorage.getItem(KEY))return;
+      const RULES=[
+        [/1807/,{price:25000,long1N:4,long1P:35000,long2N:11,long2P:45000,long3N:16,long3P:55000,flatPrice:0}],
+        [/1710/,{price:25000,long1N:4,long1P:55000,long2N:0,long2P:0,long3N:0,long3P:0,flatPrice:0}],
+        [/1419/,{price:100000,flatPrice:100000}],
+        [/용현/,{price:75000,flatPrice:75000}]
+      ];
+      const done=[];
+      (state.rooms||[]).forEach(r=>{
+        if(!r||r.branch==='펜트하우스')return;
+        const hit=RULES.find(x=>x[0].test(String(r.name||'')));
+        if(hit){Object.assign(r,hit[1]);done.push(ppNo(r.name));}
+      });
+      localStorage.setItem(KEY,new Date().toISOString());
+      if(done.length){save();render();toast('💰 객실 요금을 새로 맞췄어요 ('+done.join('·')+')');}
+    }catch(e){console.error('rate fix',e);}
+  },900);
   {const rt=$('#reportTarget');if(rt)rt.addEventListener('change',function(){
     const hint=$('#reportPentHint'); if(!hint)return;
     if(rt.value==='__PENT__'){ hint.style.display='block'; return; }
