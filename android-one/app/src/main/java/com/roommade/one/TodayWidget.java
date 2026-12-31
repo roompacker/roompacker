@@ -51,6 +51,8 @@ public class TodayWidget extends AppWidgetProvider {
     private static final int[] SLOT_T = {R.id.t1, R.id.t2, R.id.t3, R.id.t4, R.id.t5};
     private static final int[] SLOT_R = {R.id.r1, R.id.r2, R.id.r3, R.id.r4, R.id.r5};
     private static final int[] SLOT_B = {R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5};
+    /** 📱 v23.4 시간 칸마다 셋팅 한 줄 (당일입실 인원·준비물 / 내일 입실 / N일 여유 / 공실) */
+    private static final int[] SLOT_X = {R.id.x1, R.id.x2, R.id.x3, R.id.x4, R.id.x5};
     private static final String[] EDOW = {"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"};
     private static final String[] DOW = {"월", "화", "수", "목", "금", "토", "일"};
     private static final int NAVY = 0xFF1E1F21;   // v23 전자잉크 잉크색
@@ -194,12 +196,8 @@ public class TodayWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.capsub, "앱을 한 번 열면 일정이 새로 고쳐져요");
             v.setTextViewText(R.id.footer, footer(next, 0, at));
         } else {
-            List<JSONObject> jobs = new ArrayList<>();
-            JSONArray arr = day.optJSONArray("jobs");
-            if (arr != null) for (int i = 0; i < arr.length(); i++) {
-                JSONObject j = arr.optJSONObject(i);
-                if (j != null) jobs.add(j);
-            }
+            // 📱 v23.4 안 끝난 당일입실 객실이 맨 앞 칸으로 (입실 시간 이른 순), 나머지는 앱 순서 그대로
+            List<JSONObject> jobs = urgentFirst(day.optJSONArray("jobs"));
             int n = jobs.size(), doneN = 0, same = 0, freshN = 0, nowIdx = -1;
             Set<String> fresh = SameInAlert.alerted(c, todayStr);
             for (int i = 0; i < n; i++) {
@@ -269,6 +267,8 @@ public class TodayWidget extends AppWidgetProvider {
                 v.setTextColor(SLOT_T[k], lc);
                 v.setTextViewText(SLOT_R[k], WeekWidget.shortRoom(j.optString("room", "객실")));
                 v.setTextColor(SLOT_R[k], dn ? PAST : NAVY);
+                v.setTextViewText(SLOT_X[k], shortSet(j));
+                v.setTextColor(SLOT_X[k], dn ? PAST : ((sameIn && !dn) ? RED : SUB));
                 v.setImageViewResource(SLOT_B[k], dn ? R.drawable.slot_done
                         : (i == nowIdx ? R.drawable.slot_now : R.drawable.slot_next));
             }
@@ -330,6 +330,35 @@ public class TodayWidget extends AppWidgetProvider {
         top.sort((a, b) -> inTime(a).compareTo(inTime(b)));   // 같은 시간이면 원래 순서 그대로
         top.addAll(rest);
         return top;
+    }
+
+    /**
+     * 📱 v23.4 시간 칸에 들어갈 짧은 셋팅 줄.
+     *  당일입실 → "4명 · 🛒 수건2, 토퍼1" (적어 둔 게 없으면 "당일 셋팅")
+     *  내일 입실 → "내일 입실" (준비물이 있으면 함께), 여유 있으면 "3일 여유", 없으면 "공실"
+     *  리뷰용·노쇼 → "셋팅 없음"
+     */
+    static String shortSet(JSONObject j) {
+        String k = j.optString("nx", "");
+        String set = j.optString("set", "");
+        int gap = j.optInt("gap", -1);
+        if (k.isEmpty()) return j.optBoolean("sameIn", false) ? "당일 셋팅" : "";
+        if ("review".equals(k) || "noshow".equals(k)) return "셋팅 없음";
+        if ("none".equals(k)) return "공실";
+        String guests = "", sup = "";
+        for (String p : set.split(" · ")) {
+            String t = p.trim();
+            if (t.startsWith("🛒")) sup = t;
+            else if (t.matches("\\d+명.*")) guests = t.replaceAll("\\s*\\(.*\\)", "");
+        }
+        if ("same".equals(k)) {
+            String r = guests;
+            if (!sup.isEmpty()) r = r.isEmpty() ? sup : r + " · " + sup;
+            return r.isEmpty() ? "당일 셋팅" : r;
+        }
+        if (gap == 1) return sup.isEmpty() ? "내일 입실" : "내일 · " + sup;
+        if (gap > 1) return gap + "일 여유";
+        return "";
     }
 
     private static String inTime(JSONObject j) {
