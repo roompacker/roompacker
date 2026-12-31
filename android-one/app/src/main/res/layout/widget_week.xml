@@ -1,97 +1,170 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- '이번 주 청소' 위젯 바탕. 요일 칸 7개는 WeekWidget.java 가 cols 안에 채워 넣어요. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/root"
+<!-- 홈 화면 '이번 주 청소' 위젯 (크게, v23 전자잉크). 그래프는 WeekWidget.java 가 그려요. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:orientation="vertical"
-    android:paddingLeft="12dp"
-    android:paddingTop="11dp"
-    android:paddingRight="12dp"
-    android:paddingBottom="8dp">
+    android:background="@drawable/eink_bg_1"
+    android:clipToOutline="true">
 
     <LinearLayout
-        android:id="@+id/head"
+        android:id="@+id/root"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="4dp"
-        android:paddingRight="4dp">
-
-        <TextView
-            android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="18dp"
+        android:paddingTop="15dp"
+        android:paddingRight="18dp"
+        android:paddingBottom="11dp">
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="THIS WEEK"
-            android:fontFamily="monospace"
-            android:letterSpacing="0.06"
-            android:textColor="@color/w_sub"
-            android:textSize="11sp" />
-
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
         <TextView
-            android:id="@+id/total"
+            android:id="@+id/wtop"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginLeft="6dp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.12"
             android:maxLines="1"
             android:ellipsize="end"
-            android:textColor="@color/w_accent"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
+            android:text="ROOMMADE · THIS WEEK"
+            android:textColor="@color/w_sub"
+            android:textSize="11sp"
+            />
         <TextView
             android:id="@+id/news"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/news_badge"
-            android:paddingLeft="7dp"
-            android:paddingTop="2dp"
-            android:paddingRight="7dp"
-            android:paddingBottom="2dp"
             android:maxLines="1"
+            android:ellipsize="end"
             android:textColor="@color/w_accent"
             android:textSize="11sp"
             android:textStyle="bold"
-            android:visibility="gone" />
-
+            android:layout_marginLeft="6dp"
+            android:layout_marginRight="6dp"
+            android:background="@drawable/news_badge"
+            android:paddingLeft="7dp"
+            android:paddingRight="7dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
+            android:visibility="gone"
+            />
         <TextView
-            android:id="@+id/range"
-        android:fontFamily="monospace"
+            android:id="@+id/total"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.12"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text=""
             android:textColor="@color/w_sub"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            />
+        </LinearLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="이번 주 청소"
+            android:textColor="@color/w_navy"
+            android:textSize="22sp"
+            android:layout_marginTop="4dp"
+            />
+        <ImageView
+            android:id="@+id/chart"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="4dp"
+            android:scaleType="fitXY" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/d1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="2dp" android:layout_marginRight="2dp" android:background="@drawable/day_none" android:gravity="center"
+                android:fontFamily="monospace" android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1"
+                android:textColor="@color/w_sub" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/d2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="2dp" android:layout_marginRight="2dp" android:background="@drawable/day_none" android:gravity="center"
+                android:fontFamily="monospace" android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1"
+                android:textColor="@color/w_sub" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/d3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="2dp" android:layout_marginRight="2dp" android:background="@drawable/day_none" android:gravity="center"
+                android:fontFamily="monospace" android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1"
+                android:textColor="@color/w_sub" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/d4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="2dp" android:layout_marginRight="2dp" android:background="@drawable/day_none" android:gravity="center"
+                android:fontFamily="monospace" android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1"
+                android:textColor="@color/w_sub" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/d5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="2dp" android:layout_marginRight="2dp" android:background="@drawable/day_none" android:gravity="center"
+                android:fontFamily="monospace" android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1"
+                android:textColor="@color/w_sub" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/d6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="2dp" android:layout_marginRight="2dp" android:background="@drawable/day_none" android:gravity="center"
+                android:fontFamily="monospace" android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1"
+                android:textColor="@color/w_sub" android:textSize="11sp" android:textStyle="bold" />
+            <TextView android:id="@+id/d7" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginLeft="2dp" android:layout_marginRight="2dp" android:background="@drawable/day_none" android:gravity="center"
+                android:fontFamily="monospace" android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1"
+                android:textColor="@color/w_sub" android:textSize="11sp" android:textStyle="bold" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/legend"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="━ 이번 주   ┈ 다음 주"
+            android:textColor="@color/w_sub"
+            android:textSize="10sp"
+            android:layout_marginTop="6dp"
+            />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+        <TextView
+            android:id="@+id/footer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text=""
+            android:textColor="@color/w_sub"
+            android:textSize="10sp"
+            />
+        <TextView
+            android:id="@+id/bright"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="☀ 밝기"
+            android:textColor="@color/w_navy"
+            android:textSize="10sp"
+            android:layout_marginLeft="6dp"
+            android:background="@drawable/bright_pill"
+            android:paddingLeft="9dp"
+            android:paddingRight="9dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            />
+        </LinearLayout>
+
     </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/cols"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_marginTop="6dp"
-        android:orientation="horizontal" />
-
-    <TextView
-        android:id="@+id/msg"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center"
-        android:textColor="@color/w_sub"
-        android:textSize="13sp"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/footer"
-        android:fontFamily="monospace"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:paddingLeft="4dp"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textColor="@color/w_sub"
-        android:textSize="10sp" />
-</LinearLayout>
+</FrameLayout>

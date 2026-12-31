@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 이번 주 위젯의 오늘 요일: 주황 알약 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/w_orange" />
+    <corners android:radius="99dp" />
+</shape>

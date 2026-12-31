@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -38,18 +39,29 @@ public class TodayWidget extends AppWidgetProvider {
     static final String PREFS = "rm_widget";
     static final String KEY = "data";
     static final String ACTION_REFRESH = "com.roommade.one.WIDGET_REFRESH";
+    static final String ACTION_BRIGHT = "com.roommade.one.WIDGET_BRIGHT";
+    static final String KEY_BRIGHT = "w_bright";
+    /** v23 위젯 바탕 밝기 4단계 (☀ 버튼을 누를 때마다 다음 단계로) */
+    private static final int[] BG = {R.drawable.eink_bg_0, R.drawable.eink_bg_1, R.drawable.eink_bg_2, R.drawable.eink_bg_3};
+    private static final int[] BG_COLOR = {R.color.w_bg0, R.color.w_bg1, R.color.w_bg2, R.color.w_bg3};
+    private static final String[] BRIGHT_NAME = {"차분", "기본", "밝게", "환하게"};
 
-    private static final int[] ROWS = {R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5, R.id.row6};
+    static final int TALL_DP = 200;   // 이보다 세로가 길면 큰 모양 (시안 4 그대로)
+    private static final int[] SLOT = {R.id.s1, R.id.s2, R.id.s3, R.id.s4, R.id.s5};
+    private static final int[] SLOT_T = {R.id.t1, R.id.t2, R.id.t3, R.id.t4, R.id.t5};
+    private static final int[] SLOT_R = {R.id.r1, R.id.r2, R.id.r3, R.id.r4, R.id.r5};
+    private static final int[] SLOT_B = {R.id.b1, R.id.b2, R.id.b3, R.id.b4, R.id.b5};
+    private static final String[] EDOW = {"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"};
     private static final String[] DOW = {"월", "화", "수", "목", "금", "토", "일"};
     private static final int NAVY = 0xFF1E1F21;   // v23 전자잉크 잉크색
     private static final int SUB = 0xFF5E6064;
     private static final int ACCENT = 0xFFB84E17;
     private static final int RED = 0xFFB83A2B;
+    private static final int PAST = 0xFF9A9B98;
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        RemoteViews v = build(c);
-        for (int id : ids) m.updateAppWidget(id, v);
+        for (int id : ids) m.updateAppWidget(id, build(c, isTall(m, id, TALL_DP)));
         try {
             WeekWidget.refresh(c, m);   // 30분마다 깰 때 '이번 주 청소'도 같이
         } catch (Exception ignored) {
@@ -62,6 +74,15 @@ public class TodayWidget extends AppWidgetProvider {
         BgSyncJob.schedule(c);          // 위젯 자동 새로 고침 예약 (이미 돼 있으면 그대로)
     }
 
+    /** 위젯 크기를 바꾸면 작은/큰 모양을 다시 골라 그려요 */
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle opts) {
+        try {
+            m.updateAppWidget(id, build(c, isTall(m, id, TALL_DP)));
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     public void onEnabled(Context c) {
         refreshAll(c);
@@ -71,15 +92,20 @@ public class TodayWidget extends AppWidgetProvider {
     public void onReceive(Context c, Intent intent) {
         super.onReceive(c, intent);
         if (ACTION_REFRESH.equals(intent.getAction())) refreshAll(c);
+        if (ACTION_BRIGHT.equals(intent.getAction())) {
+            // ☀ 버튼: 세 위젯의 바탕 밝기를 한 단계씩 바꿔요 (환하게 다음은 다시 차분)
+            int b = (bright(c) + 1) % BG.length;
+            c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_BRIGHT, b).apply();
+            refreshAll(c);
+        }
     }
 
     /** '오늘 청소'·'이번 주 청소'·'이번 달 정산' 위젯을 함께 새로 그려요 */
     static void refreshAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, TodayWidget.class));
-        if (ids != null && ids.length > 0) {
-            RemoteViews v = build(c);
-            for (int id : ids) m.updateAppWidget(id, v);
+        if (ids != null) {
+            for (int id : ids) m.updateAppWidget(id, build(c, isTall(m, id, TALL_DP)));
         }
         try {
             WeekWidget.refresh(c, m);
@@ -93,18 +119,38 @@ public class TodayWidget extends AppWidgetProvider {
         BgSyncJob.schedule(c);
     }
 
-    static RemoteViews build(Context c) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today);
+    /** 위젯의 세로 길이(dp)가 기준보다 큰지 — 폰을 세워 쓸 때 높이 */
+    static boolean isTall(AppWidgetManager m, int id, int dp) {
+        try {
+            Bundle o = m.getAppWidgetOptions(id);
+            return o != null && o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) >= dp;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * v23 전자잉크 모양 (시안 4 '오늘' 화면)
+     *  ROOMMADE · THU 31                2/5 DONE
+     *  5건                               (침대 그림)
+     *  오늘 청소
+     *  퇴실 5 · 당일 입실 2 · 다음 11:00
+     *  ─────────────────────────────
+     *  10:00   NOW    11:00   IN 15:00   ...
+     *  807     1203   2105    펜트A
+     *  ━━━     ━━──   •───    •───
+     */
+    static RemoteViews build(Context c, boolean large) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), large ? R.layout.widget_today : R.layout.widget_today_small);
+        applyBright(c, v);
+        int nSlots = large ? 5 : 3;
 
         LocalDate today = LocalDate.now();
         String todayStr = today.toString();                 // 2026-12-17
         String tomorrowStr = today.plusDays(1).toString();
-        v.setTextViewText(R.id.date, today.getMonthValue() + "/" + today.getDayOfMonth()
-                + " (" + DOW[today.getDayOfWeek().getValue() - 1] + ")");
-
-        for (int id : ROWS) v.setViewVisibility(id, View.GONE);
-        v.setViewVisibility(R.id.more, View.GONE);
-        v.setViewVisibility(R.id.sameCount, View.GONE);
+        v.setTextViewText(R.id.date, "ROOMMADE · " + EDOW[today.getDayOfWeek().getValue() - 1] + " " + today.getDayOfMonth());
+        v.setTextViewText(R.id.done, "");
+        for (int i = 0; i < nSlots; i++) v.setViewVisibility(SLOT[i], View.INVISIBLE);
 
         String json = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null);
         JSONObject day = null, next = null;
@@ -132,7 +178,7 @@ public class TodayWidget extends AppWidgetProvider {
         // 📱 '새 기록' 표시 (앱을 닫아 둔 사이 바뀐 예약)
         News news = News.read(json, today);
         if (news.count > 0 && !demo) {
-            v.setTextViewText(R.id.news, "● 새 기록 " + news.count + "건");
+            v.setTextViewText(R.id.news, "● 새 기록 " + news.count);
             v.setViewVisibility(R.id.news, View.VISIBLE);
             v.setOnClickPendingIntent(R.id.news, WeekWidget.openSchedule(c, news.first, 300));
         } else {
@@ -141,36 +187,94 @@ public class TodayWidget extends AppWidgetProvider {
 
         if (json == null || demo) {
             v.setTextViewText(R.id.count, "–");
-            showRow(v, 0, plain(demo ? "앱에서 백업을 가져오면 일정이 보여요" : "룸메이드 원 앱을 한 번 열어 주세요"));
+            v.setTextViewText(R.id.capsub, demo ? "앱에서 백업을 가져오면 일정이 보여요" : "룸메이드 원 앱을 한 번 열어 주세요");
             v.setTextViewText(R.id.footer, "누르면 앱이 열려요");
         } else if (day == null) {
             v.setTextViewText(R.id.count, "–");
-            showRow(v, 0, plain("앱을 한 번 열면 일정이 새로 고쳐져요"));
+            v.setTextViewText(R.id.capsub, "앱을 한 번 열면 일정이 새로 고쳐져요");
             v.setTextViewText(R.id.footer, footer(next, 0, at));
         } else {
-            List<JSONObject> jobs = urgentFirst(day.optJSONArray("jobs"));
-            int n = jobs.size();
-            int skip = day.optInt("skip", 0);
-            v.setTextViewText(R.id.count, bigCount(n));
-            int same = 0;
-            for (JSONObject j : jobs) if (j.optBoolean("sameIn", false)) same++;
-            if (same > 0) {
-                v.setTextViewText(R.id.sameCount, "당일입실 " + same);
-                v.setViewVisibility(R.id.sameCount, View.VISIBLE);
+            List<JSONObject> jobs = new ArrayList<>();
+            JSONArray arr = day.optJSONArray("jobs");
+            if (arr != null) for (int i = 0; i < arr.length(); i++) {
+                JSONObject j = arr.optJSONObject(i);
+                if (j != null) jobs.add(j);
             }
+            int n = jobs.size(), doneN = 0, same = 0, freshN = 0, nowIdx = -1;
             Set<String> fresh = SameInAlert.alerted(c, todayStr);
-            if (n == 0) {
-                showRow(v, 0, plain("오늘은 청소가 없어요"));
-            } else {
-                for (int i = 0; i < n && i < ROWS.length; i++) {
-                    showRow(v, i, jobLine(jobs.get(i), fresh));
-                }
-                if (n > ROWS.length) {
-                    v.setTextViewText(R.id.more, "외 " + (n - ROWS.length) + "건 더 있어요");
-                    v.setViewVisibility(R.id.more, View.VISIBLE);
+            for (int i = 0; i < n; i++) {
+                JSONObject j = jobs.get(i);
+                boolean dn = j.optBoolean("done", false);
+                if (dn) doneN++;
+                else if (nowIdx < 0) nowIdx = i;
+                if (j.optBoolean("sameIn", false)) {
+                    same++;
+                    if (!dn && fresh.contains(SameInAlert.key(j))) freshN++;
                 }
             }
-            v.setTextViewText(R.id.footer, footer(next, skip, at));
+            v.setTextViewText(R.id.count, bigCount(n));
+            v.setTextViewText(R.id.done, n == 0 ? "" : doneN + "/" + n + " DONE");
+
+            // 퇴실 5 · 당일 입실 2 · 다음 11:00
+            SpannableStringBuilder cap = new SpannableStringBuilder();
+            if (n == 0) {
+                append(cap, "오늘은 청소가 없어요", SUB, false);
+            } else {
+                append(cap, "퇴실 " + n, SUB, false);
+                if (same > 0) append(cap, " · 당일 입실 " + same, RED, true);
+                if (nowIdx >= 0) {
+                    String t = jobs.get(nowIdx).optString("outTime", "");
+                    if (!t.isEmpty()) append(cap, " · 다음 " + t, SUB, false);
+                } else {
+                    append(cap, " · 모두 끝", SUB, false);
+                }
+                if (freshN > 0) append(cap, " · 🔔 새로 잡힘 " + freshN, RED, true);
+            }
+            v.setTextViewText(R.id.capsub, cap);
+
+            // 시간 칸: 끝난 것 하나 + 지금 할 것부터 보여 줘요
+            int start = 0;
+            if (n > nSlots) {
+                int from = nowIdx < 0 ? n - nSlots : Math.max(0, nowIdx - 1);
+                start = Math.min(from, n - nSlots);
+            }
+            for (int k = 0; k < nSlots && start + k < n; k++) {
+                int i = start + k;
+                JSONObject j = jobs.get(i);
+                boolean dn = j.optBoolean("done", false);
+                boolean sameIn = j.optBoolean("sameIn", false);
+                String out = j.optString("outTime", "");
+                String label;
+                int lc = SUB;
+                if (i == nowIdx) {
+                    label = "NOW";
+                    lc = NAVY;
+                } else if (sameIn && !dn) {
+                    String it = j.optString("inTime", "");
+                    label = "IN " + (it.isEmpty() ? "16:00" : it);
+                    lc = RED;
+                } else if (dn) {
+                    label = out.isEmpty() ? "DONE" : out;
+                    lc = PAST;
+                } else {
+                    label = out.isEmpty() ? "NEXT" : out;
+                }
+                if (i == nowIdx && sameIn) {
+                    String it = j.optString("inTime", "");
+                    label = "NOW · IN " + (it.isEmpty() ? "16:00" : it);
+                    lc = RED;
+                }
+                v.setViewVisibility(SLOT[k], View.VISIBLE);
+                v.setTextViewText(SLOT_T[k], label);
+                v.setTextColor(SLOT_T[k], lc);
+                v.setTextViewText(SLOT_R[k], WeekWidget.shortRoom(j.optString("room", "객실")));
+                v.setTextColor(SLOT_R[k], dn ? PAST : NAVY);
+                v.setImageViewResource(SLOT_B[k], dn ? R.drawable.slot_done
+                        : (i == nowIdx ? R.drawable.slot_now : R.drawable.slot_next));
+            }
+            String f = footer(next, day.optInt("skip", 0), at);
+            if (n > nSlots) f = "외 " + (n - nSlots) + "건 · " + f;
+            v.setTextViewText(R.id.footer, f);
         }
 
         Intent open = new Intent(c, MainActivity.class);
@@ -181,22 +285,32 @@ public class TodayWidget extends AppWidgetProvider {
         return v;
     }
 
+    /** 지금 밝기 단계 (0 차분 · 1 기본 · 2 밝게 · 3 환하게) */
+    static int bright(Context c) {
+        int b = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_BRIGHT, 1);
+        return b < 0 || b >= BG.length ? 1 : b;
+    }
+
+    /** 지금 밝기의 바탕색 (그래프 점 속 색에 써요) */
+    static int brightColor(Context c) {
+        return c.getColor(BG_COLOR[bright(c)]);
+    }
+
+    /** 위젯 바탕을 지금 밝기로 칠하고, ☀ 버튼을 누르면 다음 단계로 바뀌게 해요 */
+    static void applyBright(Context c, RemoteViews v) {
+        int b = bright(c);
+        v.setInt(android.R.id.background, "setBackgroundResource", BG[b]);
+        v.setTextViewText(R.id.bright, "☀ " + BRIGHT_NAME[b]);
+        Intent i = new Intent(c, TodayWidget.class).setAction(ACTION_BRIGHT);
+        v.setOnClickPendingIntent(R.id.bright, PendingIntent.getBroadcast(c, 9, i,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+    }
+
     /** v23 전자잉크: 큰 숫자는 가늘게, 뒤의 '건'은 작게 */
     private static CharSequence bigCount(int n) {
         SpannableStringBuilder b = new SpannableStringBuilder(n + "건");
         int st = String.valueOf(n).length();
-        b.setSpan(new RelativeSizeSpan(0.4f), st, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return b;
-    }
-
-    private static void showRow(RemoteViews v, int i, CharSequence text) {
-        v.setTextViewText(ROWS[i], text);
-        v.setViewVisibility(ROWS[i], View.VISIBLE);
-    }
-
-    private static CharSequence plain(String s) {
-        SpannableStringBuilder b = new SpannableStringBuilder(s);
-        b.setSpan(new ForegroundColorSpan(SUB), 0, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        b.setSpan(new RelativeSizeSpan(0.36f), st, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return b;
     }
 

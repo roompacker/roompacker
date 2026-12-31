@@ -2,7 +2,12 @@
 <!-- 📱 위젯 색 (v23 전자잉크: 점 무늬 회색 화면 · 검은 잉크 글씨 · 주황 강조) -->
 <resources>
     <color name="app_bg">#F0F3F9</color>
-    <color name="w_bg">#E2E3E1</color>
+    <color name="w_bg">#EBECE9</color>
+    <!-- 위젯 바탕 밝기 4단계 (위젯의 ☀ 버튼으로 바꿔요) -->
+    <color name="w_bg0">#E2E3E1</color>
+    <color name="w_bg1">#EBECE9</color>
+    <color name="w_bg2">#F3F3F1</color>
+    <color name="w_bg3">#FAFAF8</color>
     <color name="w_navy">#1E1F21</color>
     <color name="w_sub">#5E6064</color>
     <color name="w_line">#B9BAB8</color>

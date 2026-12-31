@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시안 4의 침대 선 그림 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="100dp"
+    android:viewportWidth="120" android:viewportHeight="100">
+    <path android:strokeColor="@color/w_navy" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M14,70V38M14,56h92v14M106,70V50" />
+    <path android:strokeColor="@color/w_navy" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M27,44h14a5,5 0 0 1 5,5v2a5,5 0 0 1 -5,5h-14a5,5 0 0 1 -5,-5v-2a5,5 0 0 1 5,-5z" />
+    <path android:strokeColor="@color/w_navy" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M52,56V48a4,4 0 0 1 4,-4h40a10,10 0 0 1 10,10v2" />
+    <path android:strokeColor="@color/w_navy" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M18,82h28M54,82h48M30,92h44" />
+    <path android:strokeColor="@color/w_navy" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M84,14v8M84,30l6,-4M78,26l-6,-4M92,18l6,-4" />
+</vector>

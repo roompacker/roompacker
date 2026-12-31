@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 정산 줄의 가는 막대 (회색 바탕 + 잉크색 채움) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle"><solid android:color="@color/w_line" /><corners android:radius="2dp" /></shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip android:clipOrientation="horizontal" android:gravity="left">
+            <shape android:shape="rectangle"><solid android:color="@color/w_navy" /><corners android:radius="2dp" /></shape>
+        </clip>
+    </item>
+</layer-list>
