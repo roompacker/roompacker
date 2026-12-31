@@ -23,7 +23,7 @@
      GitHub는 화면을 최대 10분 기억해서 옛 버전이 열릴 수 있어요.
      열 때마다 최신 파일의 버전을 몰래 확인하고, 다르면 새 버전으로 한 번 다시 엽니다. */
   try{
-    var APP_VER='v23.0';
+    var APP_VER='v23.1';
     var u=location.href.split('#')[0];
     if(/^https?:/.test(u) && !/[?&]vchk=/.test(u) && !window.RMBg){   // 📱 v21.9 앱이 몰래 새로 고칠 때는 확인을 건너뛰어요
       fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
@@ -1189,7 +1189,7 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
         <button class="iconbtn" id="todayBtn" title="오늘로 이동">◎</button>
       </div>
     </div>
-    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v23.0</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
+    <div class="topcontext"><span><strong id="topRoleText">관리자</strong> · <span id="topBranchText">전체 지점</span></span><span style="background:#E9E5DA;color:#5D719F;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">v23.1</span><span id="saveState" style="margin-left:5px;background:#E2F4EA;color:#3B8360;border-radius:6px;padding:3px 7px;font-size:9px;font-weight:900;">저장됨</span></div>
     <div class="branchbar" id="branchBar">
       <button class="branchbtn active" data-branch="전체">전체</button>
       <button class="branchbtn" data-branch="영종점">영종</button>
@@ -1506,12 +1506,14 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
           <div class="segment" id="reportSegment"><button class="segbtn active" data-report="room">객실 정산</button><button class="segbtn" data-report="staff">직원 지급</button></div>
           <div class="field"><label>대상 선택</label><select id="reportTarget"></select></div>
           <div id="reportPentHint" style="display:none;background:#FDF3D6;border:1px solid #EFDFB4;border-radius:11px;padding:10px 12px;margin-bottom:9px;font-size:11px;color:#8A6E38;line-height:1.6;">
-        🏢 펜트하우스는 청소비가 0원이고 <b>위탁관리비</b>로 정산돼요.<br>보고서는 예전 펜트 앱과 같은 형식으로 나와요.</div>
+        🏢 펜트하우스는 청소비가 0원이고 <b>위탁관리비</b>로 정산돼요.<br>글 보고서와 함께 표·그래프가 든 <b>사진 보고서</b>도 만들어져요.</div>
       <div class="field"><label>정산 월</label><input type="month" id="reportMonth" /></div>
           <button class="primary" id="makeReport">보고서 만들기</button>
           <div class="reportbox" id="reportBox"></div>
           <button class="secondary" id="copyReport" style="display:none;margin-top:8px">📋 카카오톡용 문구 복사</button>
           <button class="primary" id="shareReport" style="display:none;margin-top:8px">↗ 카톡 공유</button>
+          <div id="photoReportPrev" style="display:none;margin-top:10px"></div>
+          <button class="primary" id="photoReport" style="display:none;margin-top:8px">🖼 사진 보고서로 카톡 보내기</button>
         </div>
       </div>
       <div class="section">
@@ -7252,9 +7254,11 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     $('#reportBox').textContent=buildPentReport(month, isPentAll?null:entity);
     $('#reportBox').style.display='block';$('#copyReport').style.display='block';
     if($('#shareReport'))$('#shareReport').style.display='block';
+    preparePentPhoto(month, isPentAll?null:entity);   // 🖼 v23.1 사진 보고서 미리 그리기
     return;
   }
   if($('#shareReport'))$('#shareReport').style.display='none';
+  _pentPhoto=null; if($('#photoReport'))$('#photoReport').style.display='none'; if($('#photoReportPrev'))$('#photoReportPrev').style.display='none';
   /* 🏢 펜트하우스는 건별 0원이고 관리비가 따로 있어요.
      그 객실 보고서에는 관리비도 함께 보여줍니다. */
   let feeItems=[];
@@ -7327,6 +7331,199 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     }else m+='이 달 청소 내역이 없습니다.\n';
     m+=HR+'\nROOMMADE 드림 🌿';
     return m;
+  }
+  /* ═══════════════════════════════════════════════
+     🖼 v23.1 펜트 사진 보고서 — 표·막대·달력이 든 사진 2장 + 짧은 요약 글
+     · 보고서 만들기를 누르면 사진 2장을 미리 그려 아래에 보여 줘요
+     · 크롬: 공유 창 → 카카오톡에서 사진 2장이 한 번에 가요 (요약 글은 복사돼 있어요)
+     · 설치한 앱: 사진을 '다운로드' 폴더에 저장하고 요약 글을 복사해요
+     · 숫자 계산은 글 보고서(buildPentReport)와 같아요 (리뷰용·노쇼 제외)
+     ═══════════════════════════════════════════════ */
+  let _pentPhoto=null;
+  const PP_COL=['#2C5C87','#4F8A5B','#D19A22','#9A5F86','#C0573E','#3E8E99'];
+  const PP_F='Pretendard,"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo",sans-serif';
+  const PP_WD='일월화수목금토';
+  function ppNo(nm){const s=roomTitleOf(nm||'')||String(nm||'');const x=s.match(/(\d{2,5})\s*호/);return x?x[1]:s;}
+  function ppName(nm){const s=roomTitleOf(nm||'')||String(nm||'');const x=s.match(/([A-Za-z])\s*(\d{2,5})\s*호\s*$/);return x?x[1].toUpperCase()+'동 '+x[2]+'호':s;}
+  function ppByNo(a,b){return String(a).localeCompare(String(b),undefined,{numeric:true});}
+  function ppF1(n){return String(Math.round(n*10)/10);}
+  function pentPhotoData(mKey, room){
+    const cfg=Object.assign({amount:3200000,baseCount:50,overFee:50000,label:'위탁관리비'},(typeof loadMF==='function'&&loadMF())||{});
+    const BASE=Number(cfg.baseCount)||50, FEE=Number(cfg.amount)||3200000, OVER=Number(cfg.overFee)||50000, MAX=maxFeeOf(mKey,cfg);
+    const rooms=(state.rooms||[]).filter(r=>r.branch==='펜트하우스').slice().sort((a,b)=>ppByNo(ppNo(a.name),ppNo(b.name)));
+    const pentIds=rooms.map(r=>String(r.id));
+    const inM=t=>t.type==='income'&&!t.autoFee&&!t.checkinOnly&&t.status!=='cancelled'
+      &&(t.billingMonth||(t.date||'').slice(0,7))===mKey
+      &&(pentIds.indexOf(String(t.targetId))>=0||t.branch==='펜트하우스');
+    const txs=(state.transactions||[]).filter(inM).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+    const all=txs.filter(t=>!t.reviewOnly), skipAll=txs.filter(t=>t.reviewOnly);
+    const cnt=all.length, over=Math.max(0,cnt-BASE);
+    let fee=FEE; if(cnt>BASE)fee=FEE+over*OVER; const capped=fee>=MAX; if(capped)fee=MAX;
+    const mine=t=>!room||String(t.targetId)===String(room.id);
+    const col={}; rooms.forEach((r,i)=>col[String(r.id)]=PP_COL[i%PP_COL.length]);
+    const Y=Number(mKey.slice(0,4)), M=Number(mKey.slice(5,7)), last=new Date(Y,M,0).getDate();
+    return {mKey,Y,M,last,room,label:cfg.label||'위탁관리비',BASE,FEE,OVER,MAX,cnt,over,fee,capped,rooms,col,
+      all,list:all.filter(mine),skip:skipAll.filter(mine)};
+  }
+  function ppStats(a){
+    const n=a.reduce((s,t)=>s+(Number(t.outNights)||0),0), g=a.reduce((s,t)=>s+(Number(t.outGuests)||0),0);
+    return {c:a.length,n,g,ng:a.some(t=>Number(t.outNights)||Number(t.outGuests))};
+  }
+  function ppDay(t){return Math.max(1,Number(String(t.date||'').slice(8,10))||1);}
+  function ppWd(d,Y,M){return new Date(Y,M-1,d).getDay();}
+  function pentPhotoCaption(d){
+    const s=ppStats(d.list);
+    const L=['🏙️ 펜트하우스 '+d.M+'월 보고서'+(d.room?' · '+ppName(d.room.name):'')];
+    L.push(d.room?'• 이 객실 청소 '+s.c+'회 (4객실 합산 '+d.cnt+'회 / 기본 '+d.BASE+'회)':'• 청소 '+d.cnt+'회 / 기본 '+d.BASE+'회 ('+(d.over?'초과 '+d.over+'회':Math.round(d.cnt/d.BASE*100)+'% 사용')+')');
+    if(s.ng){L.push('• 숙박 '+s.n+'박 · 손님 '+s.g+'명');if(s.c)L.push('• 평균 '+ppF1(s.n/s.c)+'박 · 한 팀 '+ppF1(s.g/s.c)+'명');}
+    L.push('• '+d.label+' '+money(d.fee)+' ('+(d.capped&&d.over?'상한 적용':d.over?'초과 '+d.over+'건 포함':'추가 없음')+')');
+    L.push('자세한 표는 사진으로 보내 드려요.','ROOMMADE 드림 🌿');
+    return L.join('\n');
+  }
+  function ppCtx(h){const cv=document.createElement('canvas');cv.width=1080;cv.height=h;return [cv,cv.getContext('2d')];}
+  function ppRR(cx,x,y,w,h,r,c){cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,Math.max(0,w),h,r);else cx.rect(x,y,Math.max(0,w),h);cx.fillStyle=c;cx.fill();}
+  function ppT(cx,s,x,y,sz,w,c,al){cx.font=(w||400)+' '+sz+'px '+PP_F;cx.fillStyle=c||'#1E2D3D';cx.textAlign=al||'left';cx.fillText(String(s),x,y);}
+  function ppCrop(cv,h){const o=document.createElement('canvas');o.width=cv.width;o.height=h;o.getContext('2d').drawImage(cv,0,0);return o;}
+  function drawPentSummary(d){
+    const W=1080,NAVY='#1F3A57',INK='#1E2D3D',SOFT='#6B7782',LINE='#DDD8C7',ACC='#E3B33B',SUN='#B5523B';
+    const [cv,cx]=ppCtx(4200);
+    cx.fillStyle='#F6F4EC';cx.fillRect(0,0,W,4200);
+    cx.fillStyle=NAVY;cx.fillRect(0,0,W,250);
+    ppT(cx,'ROOMMADE',W-60,70,26,700,'#C9D6E3','right');
+    ppT(cx,'펜트하우스 '+d.M+'월 청소 보고서',60,135,54,900,'#fff');
+    ppT(cx,(d.room?ppName(d.room.name):'한라웨스턴파크 '+d.rooms.length+'객실')+' · '+d.Y+'. '+d.M+'. 1 ~ '+d.M+'. '+d.last,60,192,28,400,'#C9D6E3');
+    const s=ppStats(d.list);
+    const feeTxt=(d.fee%10000===0)?(d.fee/10000).toLocaleString('ko-KR')+'만원':money(d.fee);
+    const K=[[s.c+'회','청소'],[s.ng?s.n+'박':'-','숙박'],[s.ng?s.g+'명':'-','손님'],[feeTxt,d.label]];
+    const kw=(W-120-60)/4;
+    K.forEach((k,i)=>{const x=60+i*(kw+20);ppRR(cx,x,290,kw,170,22,'#fff');ppT(cx,k[0],x+kw/2,385,i===3?42:54,900,i===3?NAVY:INK,'center');ppT(cx,k[1],x+kw/2,432,26,500,SOFT,'center');});
+    ppRR(cx,60,490,W-120,190,22,'#fff');
+    const pct=Math.round(d.cnt/d.BASE*100);
+    ppT(cx,(d.room?'4객실 합산 · ':'')+'기본 '+d.BASE+'회 중 '+d.cnt+'회',90,550,32,700);ppT(cx,pct+'%',W-90,550,40,900,d.over?ACC:NAVY,'right');
+    ppRR(cx,90,578,W-180,38,19,'#E9E5D6');ppRR(cx,90,578,(W-180)*Math.min(1,d.cnt/d.BASE),38,19,d.over?ACC:NAVY);
+    const pend=d.list.filter(t=>t.status!=='done').length;
+    let sub=d.over?'초과 '+d.over+'회 × '+money(d.OVER)+(d.capped?' · 상한 '+money(d.MAX)+' 적용':'')+' → '+money(d.fee)
+                  :'남은 '+(d.BASE-d.cnt)+'회 · 추가 요금 없이 '+money(d.fee);
+    if(pend)sub+=' · 예정 '+pend+'회 포함';
+    ppT(cx,sub,90,656,25,500,SOFT);
+    let y=700;
+    if(!d.room){
+      y+=50;ppT(cx,'객실별',60,y,34,900);
+      const cy=y+50;[[60,'객실','left'],[560,'청소','right'],[700,'숙박','right'],[840,'손님','right'],[W-60,'평균','right']].forEach(c=>ppT(cx,c[1],c[0],cy,24,700,SOFT,c[2]));
+      cx.fillStyle=LINE;cx.fillRect(60,cy+15,W-120,2);
+      const rs=d.rooms.map(r=>{const a=d.all.filter(t=>String(t.targetId)===String(r.id));return Object.assign(ppStats(a),{r,rv:d.skip.filter(t=>String(t.targetId)===String(r.id))});});
+      const cmax=Math.max(1,...rs.map(x=>x.c));
+      rs.forEach((x,i)=>{const ry=cy+20+i*86;
+        cx.beginPath();cx.arc(76,ry+43,11,0,7);cx.fillStyle=d.col[String(x.r.id)];cx.fill();
+        ppT(cx,ppName(x.r.name),100,ry+53,30,700);
+        ppRR(cx,300,ry+28,180*x.c/cmax,30,8,d.col[String(x.r.id)]+'55');
+        ppT(cx,x.c+'회',560,ry+53,30,900,INK,'right');ppT(cx,x.ng?x.n+'박':'-',700,ry+53,28,500,INK,'right');ppT(cx,x.ng?x.g+'명':'-',840,ry+53,28,500,INK,'right');ppT(cx,x.c&&x.ng?ppF1(x.n/x.c)+'박':'-',W-60,ry+53,28,500,SOFT,'right');
+        if(x.rv.length){const no=x.rv.filter(t=>t.reviewKind==='noshow').length,rv=x.rv.length-no;ppT(cx,[rv?'리뷰용 '+rv:'',no?'노쇼 '+no:''].filter(Boolean).join(' · ')+' (청소 없음)',100,ry+80,20,500,SOFT);}
+        cx.fillStyle=LINE;cx.fillRect(60,ry+86,W-120,1);});
+      const ty=cy+20+rs.length*86, A=ppStats(d.all);
+      ppT(cx,'합계',100,ty+52,30,900);ppT(cx,A.c+'회',560,ty+52,30,900,NAVY,'right');ppT(cx,A.ng?A.n+'박':'-',700,ty+52,28,700,NAVY,'right');ppT(cx,A.ng?A.g+'명':'-',840,ty+52,28,700,NAVY,'right');ppT(cx,A.c&&A.ng?ppF1(A.n/A.c)+'박':'-',W-60,ty+52,28,700,NAVY,'right');
+      y=ty+70;
+    }
+    if(d.list.length){
+      y+=70;ppT(cx,'주별 청소',60,y,34,900);
+      const wk=[];for(let a=1;a<=d.last;a+=7)wk.push({a,b:Math.min(a+6,d.last),c:0});
+      d.list.forEach(t=>{wk[Math.min(Math.floor((ppDay(t)-1)/7),wk.length-1)].c++;});
+      const mx=Math.max(1,...wk.map(w=>w.c)), top=wk.findIndex(w=>w.c===mx);
+      wk.forEach((w,i)=>{const wy=y+30+i*64;ppT(cx,(i+1)+'주',60,wy+38,28,700);ppT(cx,d.M+'/'+w.a+'~'+w.b,130,wy+38,24,400,SOFT);
+        ppRR(cx,320,wy+12,560*w.c/mx,36,10,i===top?ACC:NAVY);ppT(cx,w.c+'회',W-60,wy+40,30,900,INK,'right');});
+      y+=30+wk.length*64+30;
+      const wc=[0,0,0,0,0,0,0];d.list.forEach(t=>wc[ppWd(ppDay(t),d.Y,d.M)]++);
+      const tw=wc.map((c,i)=>[c,i]).sort((a,b)=>b[0]-a[0]);
+      ppT(cx,'가장 바쁜 요일: '+PP_WD[tw[0][1]]+'요일 '+tw[0][0]+'회'+(tw[1][0]?' · '+PP_WD[tw[1][1]]+'요일 '+tw[1][0]+'회':''),60,y,26,500,SOFT);
+    }
+    y+=90;ppT(cx,'날짜별 청소 (점 색 = 객실)',60,y,34,900);
+    const gw=(W-120)/7,ch=112,gy=y+30,off=new Date(d.Y,d.M-1,1).getDay(),rows=Math.ceil((off+d.last)/7);
+    for(let i=0;i<7;i++)ppT(cx,PP_WD[i],60+gw*i+gw/2,gy+30,24,700,i===0?SUN:SOFT,'center');
+    const ev=d.list.map(t=>({t,rv:0})).concat(d.skip.map(t=>({t,rv:1})));
+    for(let dd=1;dd<=d.last;dd++){const p=off+dd-1,c=p%7,r=Math.floor(p/7),x=60+c*gw,cy2=gy+48+r*ch;
+      ppRR(cx,x+4,cy2+4,gw-8,ch-8,14,'#fff');
+      ppT(cx,dd,x+16,cy2+34,22,700,c===0?SUN:SOFT);
+      const es=ev.filter(e=>ppDay(e.t)===dd).sort((a,b)=>ppByNo(ppNo(a.t.targetName),ppNo(b.t.targetName)));
+      es.slice(0,6).forEach((e,k)=>{const px=x+24+(k%3)*36,py=cy2+58+Math.floor(k/3)*30,cl=d.col[String(e.t.targetId)]||'#8A939B';
+        cx.beginPath();cx.arc(px,py,12,0,7);
+        if(e.rv){cx.lineWidth=4;cx.strokeStyle=cl;cx.stroke();}
+        else{cx.globalAlpha=e.t.status==='done'?1:.4;cx.fillStyle=cl;cx.fill();cx.globalAlpha=1;}});
+      if(es.length>6)ppT(cx,'+'+(es.length-6),x+gw-14,cy2+34,20,700,SOFT,'right');}
+    let ly=gy+48+rows*ch+40,lx=60;
+    (d.room?[d.room]:d.rooms).forEach(r=>{cx.beginPath();cx.arc(lx+12,ly-9,12,0,7);cx.fillStyle=d.col[String(r.id)];cx.fill();ppT(cx,ppNo(r.name),lx+32,ly,24,700);lx+=150;});
+    cx.beginPath();cx.arc(lx+12,ly-9,10,0,7);cx.lineWidth=4;cx.strokeStyle=SOFT;cx.stroke();ppT(cx,'리뷰용·노쇼(청소 없음)',lx+32,ly,24,500,SOFT);
+    const H=ly+60+110;
+    cx.fillStyle=NAVY;cx.fillRect(0,H-110,W,110);ppT(cx,'ROOMMADE 드림',W/2,H-45,30,700,'#fff','center');
+    return ppCrop(cv,H);
+  }
+  function drawPentDetail(d){
+    const W=1080,NAVY='#1F3A57',INK='#1E2D3D',SOFT='#6B7782',LINE='#DDD8C7',SUN='#B5523B';
+    const ev=d.list.map(t=>({t,rv:0})).concat(d.skip.map(t=>({t,rv:1})))
+      .sort((a,b)=>(a.t.date||'').localeCompare(b.t.date||'')||ppByNo(ppNo(a.t.targetName),ppNo(b.t.targetName)));
+    const rh=44,H=250+Math.max(1,ev.length)*rh+180,[cv,cx]=ppCtx(H);
+    const s=ppStats(d.list);
+    cx.fillStyle='#F6F4EC';cx.fillRect(0,0,W,H);cx.fillStyle=NAVY;cx.fillRect(0,0,W,170);
+    ppT(cx,'ROOMMADE',W-60,60,24,700,'#C9D6E3','right');
+    ppT(cx,d.M+'월 청소 상세 내역'+(d.room?' · '+ppName(d.room.name):''),60,105,44,900,'#fff');
+    ppT(cx,'총 '+s.c+'회'+(s.ng?' · '+s.n+'박 · '+s.g+'명':'')+(d.skip.length?' · 리뷰용·노쇼 '+d.skip.length+'건 별도':''),60,148,24,400,'#C9D6E3');
+    const hy=220;[[60,'날짜','left'],[250,'객실','left'],[760,'숙박','right'],[900,'인원','right']].forEach(c=>ppT(cx,c[1],c[0],hy,24,700,SOFT,c[2]));
+    cx.fillStyle=LINE;cx.fillRect(60,hy+14,W-120,2);
+    let prev='',band=false;
+    if(!ev.length)ppT(cx,'이 달 청소 내역이 없습니다.',W/2,hy+60,26,500,SOFT,'center');
+    ev.forEach((e,i)=>{const t=e.t,ry=hy+20+i*rh,dd=ppDay(t);
+      if(t.date!==prev){band=!band;prev=t.date;if(i){cx.fillStyle=LINE;cx.fillRect(60,ry,W-120,1);}}
+      if(band)ppRR(cx,60,ry+2,W-120,rh-2,0,'#EEEADD');
+      const wd=ppWd(dd,d.Y,d.M);
+      ppT(cx,Number(String(t.date).slice(5,7))+'/'+dd+' ('+PP_WD[wd]+')',72,ry+31,25,500,wd===0?SUN:INK);
+      cx.beginPath();cx.arc(262,ry+22,9,0,7);cx.fillStyle=d.col[String(t.targetId)]||'#8A939B';cx.fill();
+      ppT(cx,ppName(t.targetName),282,ry+31,25,700);
+      if(e.rv)ppT(cx,(t.reviewKind==='noshow'?'노쇼':'리뷰용')+' · 청소 없음 (횟수 제외)',W-60,ry+31,23,500,SOFT,'right');
+      else{ppT(cx,t.outNights?t.outNights+'박':'-',760,ry+31,25,500,INK,'right');ppT(cx,t.outGuests?t.outGuests+'명':'-',900,ry+31,25,500,INK,'right');
+        ppT(cx,t.status==='done'?'완료':'예정',W-60,ry+31,23,700,t.status==='done'?'#4F8A5B':'#B07A1A','right');}});
+    cx.fillStyle=NAVY;cx.fillRect(0,H-110,W,110);ppT(cx,'ROOMMADE 드림',W/2,H-45,28,700,'#fff','center');
+    return cv;
+  }
+  function ppBlob(cv){return new Promise(res=>{try{cv.toBlob(b=>res(b),'image/png');}catch(e){res(null);}});}
+  async function preparePentPhoto(month, room){
+    const box=$('#photoReportPrev'), btn=$('#photoReport');
+    _pentPhoto=null; if(btn)btn.style.display='none'; if(box){box.style.display='none';box.innerHTML='';}
+    try{
+      try{ if(document.fonts&&document.fonts.load)await Promise.all([400,500,700,900].map(w=>document.fonts.load(w+' 30px '+PP_F,'가나다1'))); }catch(e){}
+      const d=pentPhotoData(month, room);
+      const cvs=[drawPentSummary(d),drawPentDetail(d)];
+      const blobs=await Promise.all(cvs.map(ppBlob));
+      if(blobs.some(b=>!b))throw new Error('사진 만들기 실패');
+      const tag=d.mKey+(room?'-'+ppNo(room.name):'');
+      const names=['펜트보고서-'+tag+'-요약.png','펜트보고서-'+tag+'-내역.png'];
+      _pentPhoto={blobs,names,caption:pentPhotoCaption(d),urls:cvs.map(c=>c.toDataURL('image/png'))};
+      if(box){
+        box.innerHTML='<div style="font-size:11px;font-weight:800;margin-bottom:6px">🖼 사진 보고서 미리보기 (누르면 크게)</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+          +_pentPhoto.urls.map((u,i)=>'<img data-pp="'+i+'" src="'+u+'" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line,#DDD);background:#fff;cursor:zoom-in">').join('')+'</div>';
+        box.style.display='block';
+        box.querySelectorAll('img[data-pp]').forEach(im=>im.addEventListener('click',()=>{
+          const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;overflow:auto;padding:12px';
+          const big=new Image();big.src=im.src;big.style.cssText='width:100%;max-width:720px;display:block;margin:0 auto';o.appendChild(big);o.addEventListener('click',()=>o.remove());document.body.appendChild(o);}));
+      }
+      if(btn)btn.style.display='block';
+    }catch(e){ console.error('pent photo',e); }
+  }
+  function ppCopy(t){try{return navigator.clipboard.writeText(t).then(()=>true,()=>false);}catch(e){return Promise.resolve(false);}}
+  async function sharePentPhoto(){
+    const p=_pentPhoto; if(!p){toast('먼저 보고서 만들기를 눌러 주세요');return;}
+    const isApp=!!window.RMNative;
+    if(!isApp && navigator.canShare && navigator.share){
+      let files=null;
+      try{ files=p.blobs.map((b,i)=>new File([b],p.names[i],{type:'image/png'})); }catch(e){}
+      if(files && navigator.canShare({files})){
+        ppCopy(p.caption);
+        try{ await navigator.share({files}); toast('요약 글은 복사돼 있어요. 사진 아래에 붙여넣어 보내세요'); return; }
+        catch(e){ if(e&&e.name==='AbortError')return; }
+      }
+    }
+    /* 설치한 앱이거나 사진 공유가 안 되는 브라우저: 사진 저장 + 요약 글 복사 */
+    p.blobs.forEach((b,i)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=p.names[i];document.body.appendChild(a);a.click();a.remove();});
+    ppCopy(p.caption);
+    rmInfo('사진 2장을 휴대폰 \'다운로드\' 폴더에 저장하고, 요약 글을 복사했어요.\n\n1. 카카오톡 → 집주인 채팅방을 열어요\n2. 입력창 왼쪽 ＋ → 앨범에서 펜트보고서 사진 2장을 골라 보내요\n3. 입력창을 꾹 눌러 붙여넣기로 요약 글을 보내요',{title:'사진 보고서 준비 완료'});
   }
   function shareReport(){
     const txt=$('#reportBox').textContent;
@@ -7503,7 +7700,7 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     if(b.dataset.editRoom)openRoom(b.dataset.editRoom);if(b.dataset.editStaff)openStaff(b.dataset.editStaff);if(b.dataset.editSupply)openSupply(b.dataset.editSupply);
     if(b.id==='toggleArchived'){state._showArchived=!state._showArchived;render();return;}
     if(b.id==='toggleArchivedStaff'){state._showArchivedStaff=!state._showArchivedStaff;render();return;}
-    if(b.dataset.report){reportMode=b.dataset.report;renderReportOptions();$('#reportBox').style.display='none';$('#copyReport').style.display='none';if($('#shareReport'))$('#shareReport').style.display='none'}
+    if(b.dataset.report){reportMode=b.dataset.report;renderReportOptions();$('#reportBox').style.display='none';$('#copyReport').style.display='none';if($('#shareReport'))$('#shareReport').style.display='none';_pentPhoto=null;if($('#photoReport'))$('#photoReport').style.display='none';if($('#photoReportPrev'))$('#photoReportPrev').style.display='none'}
   });
   $('#hostPreviewSelect')?.addEventListener('change',e=>{hostPreviewKey=e.target.value;localStorage.setItem('roommade-one-host',hostPreviewKey);if(activeRole==='host')render();});
   $('#txBranchInput').addEventListener('change',updateTxType);$('#txTargetInput').addEventListener('change',()=>{const id=$('#txTargetInput').value,target=(txType==='income'?state.rooms:state.staff).find(x=>x.id===id);if(target){if(target.branch==='펜트하우스'){$('#txAmountInput').value='0';}else{$('#txAmountInput').value=target.price||target.rate||'';}}autoFillCheckout()});
@@ -7744,7 +7941,7 @@ html[data-rmtheme] .rm5-tip.up::after{border-top-color:var(--t-ink);border-botto
     if($('#rvHostName').value.trim())return;
     const names=[...new Set([...document.querySelectorAll('.rv-room-chk:checked')].map(c=>c.dataset.host).filter(Boolean))];
     if(names.length===1)$('#rvHostName').value=names[0];
-  });$('#makeReport').addEventListener('click',makeReport);$('#copyReport').addEventListener('click',copyReport);if($('#shareReport'))$('#shareReport').addEventListener('click',shareReport);$('#exportBtn').addEventListener('click',exportData);$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>e.target.files[0]&&importData(e.target.files[0]));
+  });$('#makeReport').addEventListener('click',makeReport);$('#copyReport').addEventListener('click',copyReport);if($('#shareReport'))$('#shareReport').addEventListener('click',shareReport);if($('#photoReport'))$('#photoReport').addEventListener('click',sharePentPhoto);$('#exportBtn').addEventListener('click',exportData);$('#importBtn').addEventListener('click',()=>$('#importFile').click());$('#importFile').addEventListener('change',e=>e.target.files[0]&&importData(e.target.files[0]));
   const cub=$('#cloudUploadBtn');if(cub)cub.addEventListener('click',async()=>{const p=cub.textContent;cub.disabled=true;cub.textContent='⏳ 올리는 중...';try{await cloudUpload(false);}catch(e){toast('❌ 업로드 실패: '+(e&&e.message?e.message:'알 수 없음'));}finally{cub.disabled=false;cub.textContent=p;}});
   const crb=$('#cloudRestoreBtn');if(crb)crb.addEventListener('click',()=>{cloudRestore($('#cloudRestoreId').value);});
   $('#resetDemo').addEventListener('click',async()=>{if(await rmConfirm('지금 자료가 모두 예시 자료로 바뀌어요. 먼저 백업을 받아 두세요.',{title:'데모 데이터로 초기화할까요?',ok:'초기화',danger:true})){state=demoState();save();scheduleMonth=currentYM();insightMonth=currentYM();selectedDate=today();setBranch('전체');toast('데모 데이터로 초기화했어요')}});
